@@ -350,10 +350,12 @@ function MyBookingItem({
   onMessage?: (serviceType: string, providerId: string | number) => void;
 }) {
   const { formatPrice: convertPrice } = useCurrency();
+  const router = useRouter();
   if (!ride) return null;
   const status = ride.status || "pending";
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
   const isChaperone = ride.serviceType === "chaperone";
+  const canPay = isChaperone && status === "accepted" && Number(ride.price ?? 0) > 0;
 
   const statusLabel = isChaperone && status === "accepted" ? "Chaperone Assigned" : cfg.label;
   const statusIcon = isChaperone && status === "accepted" ? <Shield className="w-3.5 h-3.5" /> : cfg.icon;
@@ -447,6 +449,19 @@ function MyBookingItem({
               className="px-6 py-2 rounded-xl font-bold text-xs transition-all shadow-md bg-purple-600 hover:bg-purple-700 text-white active:scale-[0.98]"
             >
               Message Chaperone
+            </Button>
+          )}
+
+          {canPay && (
+            <Button
+              onClick={() =>
+                router.push(
+                  `/dashboard/service-payment?id=${encodeURIComponent(ride.id)}&next=${encodeURIComponent("/dashboard/notification")}`
+                )
+              }
+              className="px-6 py-2 rounded-xl font-bold text-xs transition-all shadow-md bg-teal-600 hover:bg-teal-700 text-white active:scale-[0.98]"
+            >
+              Pay / Authorize hold
             </Button>
           )}
 
