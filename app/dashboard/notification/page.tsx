@@ -54,6 +54,7 @@ interface FeedItem {
     createdAt: string;
     status?: string;
     isOwnBooking?: boolean;
+    paymentStatus?: string;
     providerId?: string | number;
   };
 }
@@ -355,7 +356,9 @@ function MyBookingItem({
   const status = ride.status || "pending";
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
   const isChaperone = ride.serviceType === "chaperone";
-  const canPay = isChaperone && status === "accepted" && Number(ride.price ?? 0) > 0;
+  // Hide the button once a hold or payment already exists for this request.
+  const alreadyPaid = ["authorized", "held", "captured", "refunded"].includes(ride.paymentStatus ?? "");
+  const canPay = isChaperone && status === "accepted" && Number(ride.price ?? 0) > 0 && !alreadyPaid;
 
   const statusLabel = isChaperone && status === "accepted" ? "Chaperone Assigned" : cfg.label;
   const statusIcon = isChaperone && status === "accepted" ? <Shield className="w-3.5 h-3.5" /> : cfg.icon;
@@ -717,6 +720,7 @@ export default function NotificationPage() {
         createdAt: sr.created_at,
         status: sr.status,
         isOwnBooking: true,
+        paymentStatus: (sr as ServiceRequest & { payment_status?: string }).payment_status ?? undefined,
         providerId: sr.provider ?? undefined,
       },
     }));
