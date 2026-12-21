@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"; //
 import { useNotifications } from "@/components/contexts/notification-context";
 import { useGetUserProfileQuery } from "@/lib/api/userProfileApiSlice"; // 👈 add this
 import GlobalSearch from "@/components/dashboard/GlobalSearch";
+import { PlanDisplay } from "@/components/dashboard/dashboard-plan";
 import { MessageCircle, Bell, Menu, LucideHome, ShoppingCart } from "lucide-react";
 
 interface HeaderProps {
@@ -44,6 +45,8 @@ export default function DashboardNavbar({ onMenuClick }: HeaderProps) {
         </div>
 
         <div className='flex items-center gap-1 sm:gap-2 lg:gap-4'>
+
+          <PlanDisplay />
 
           <div className='relative'>
             <Link href='/dashboard/inbox'>

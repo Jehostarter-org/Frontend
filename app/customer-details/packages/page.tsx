@@ -50,6 +50,8 @@ export default function PackageSelectionPage() {
     }
 
     if (planId === "regular") {
+      // There is no switching back to Regular while Gold is active.
+      if (isActiveGoldMember) return;
       toast.success("Regular Plan Selected", {
         description: "Redirecting to your dashboard...",
       });
@@ -96,8 +98,17 @@ export default function PackageSelectionPage() {
                 isSelected={selectedPlanId === plan.id}
                 isLoading={isLoading && plan.id === "gold" && selectedPlanId === "gold"}
                 isCurrentPlan={plan.id === "gold" && isActiveGoldMember}
-                isDisabled={plan.id === "gold" && (isMembershipLoading || isMembershipStatusUnavailable)}
-                disabledLabel={isMembershipLoading ? "Checking membership..." : undefined}
+                isDisabled={
+                  (plan.id === "gold" && (isMembershipLoading || isMembershipStatusUnavailable)) ||
+                  (plan.id === "regular" && isActiveGoldMember)
+                }
+                disabledLabel={
+                  plan.id === "regular" && isActiveGoldMember
+                    ? "Included in Gold"
+                    : isMembershipLoading
+                      ? "Checking membership..."
+                      : undefined
+                }
                 onSelect={(id) => setSelectedPlanId(id as PlanType)}
                 onAction={() => handleContinue(plan.id)}
               />

@@ -6,7 +6,7 @@ export const navigationItems = [
   { icon: Globe, label: "Shop", href: "/dashboard/product/marketplace" },
   { icon: Bell, label: "Activity", href: "/dashboard/notification" },
   { icon: Inbox, label: "Inbox", href: "/dashboard/inbox" },
-  { icon: Package, label: "Membership", href: "/customer-details/packages" },
+  { icon: Package, label: "Membership", href: "/dashboard/upgrade" },
   { icon: ShoppingCart, label: "Orders", href: "/dashboard/orders" },
   // { icon: ShoppingCart, label: "Buying", href: "/dashboard/buyers-cart" },
   // { icon: Tag, label: "Selling", href: "/dashboard/sellers-product" },

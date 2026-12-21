@@ -8,6 +8,16 @@ import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { setCredentials } from "@/lib/features/auth/authSlice";
 import { useVerifyPaymentQuery } from "@/lib/api/paymentsApiSlice";
 import { useUpgradeToGoldPlanMutation } from "@/lib/api/plansApiSlice";
+import { GOLD_RETURN_KEY } from "@/hooks/use-payment";
+
+/** The page that started this checkout, if it asked to be returned to. */
+const takeReturnPath = () => {
+  if (typeof window === "undefined") return null;
+  const path = sessionStorage.getItem(GOLD_RETURN_KEY);
+  sessionStorage.removeItem(GOLD_RETURN_KEY);
+  // Only ever an in-app path, never another site.
+  return path && path.startsWith("/") && !path.startsWith("//") ? path : null;
+};
 
 export default function VerifyPayment() {
   const router = useRouter();
@@ -31,7 +41,7 @@ export default function VerifyPayment() {
 
       if (isVerifyError || verifyData.status !== "success") {
         toast.error("Payment verification failed.");
-        router.push("/customer-details/packages");
+        router.push(takeReturnPath() ?? "/customer-details/packages");
         return;
       }
 
@@ -52,12 +62,13 @@ export default function VerifyPayment() {
         }
 
         toast.success("Upgrade Successful!", { description: "Welcome to Gold." });
-        router.push("/dashboard"); 
+        const returnPath = takeReturnPath();
+        router.push(returnPath ? `${returnPath}?payment=success` : "/dashboard");
 
       } catch (error) {
         console.error("Upgrade failed:", error);
         toast.error("Payment successful but upgrade failed. Contact support.");
-        router.push("/customer-details/packages");
+        router.push(takeReturnPath() ?? "/customer-details/packages");
       }
     };
 
