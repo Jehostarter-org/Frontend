@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { RootState } from '../store';
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import { showCountryAccessError } from '../gold-access';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: `${process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000'}/api`,
@@ -26,6 +27,12 @@ const safeBaseQuery: BaseQueryFn<
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const result = await rawBaseQuery(args, api, extraOptions);
+
+  // Outside the countries the user's plan covers: prompt to upgrade (or explain), once,
+  // wherever the request came from. The page still gets the error as usual.
+  if (result.error && result.error.status === 403 && typeof window !== 'undefined') {
+    showCountryAccessError(result.error.data);
+  }
 
   if (result.error && result.error.status === 'PARSING_ERROR') {
     const body = (result.error as any).data ?? '';
