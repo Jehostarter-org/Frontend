@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, UserCheck } from "lucide-react"
+import { useAuth } from "@/components/contexts/auth-context"
+import { showCountryAccessError } from "@/lib/gold-access"
 
 const HELP_TYPES = [
   { value: "arrival", label: "Arrival", description: "Airport pickup, transport assistance, orientation around the local area" },
@@ -56,6 +58,7 @@ function useAuthToken() {
 export default function BookChaperonePage() {
   const router = useRouter()
   const token = useAuthToken()
+  const { user } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [chaperones, setChaperones] = useState<ChaperoneProfile[]>([])
   const [loadingChaperones, setLoadingChaperones] = useState(true)
@@ -147,7 +150,8 @@ export default function BookChaperonePage() {
       const payload = {
         service_type: "chaperone",
         description,
-        country_code: "NG",
+        // The country the chaperone is needed in: where the user is now.
+        country_code: (user?.current_country || user?.currentCountry || "").toUpperCase(),
         city: formData.location,
         notes: formData.notes,
         chaperone_details: {
@@ -178,6 +182,9 @@ export default function BookChaperonePage() {
       }
 
       if (!response.ok) {
+        if (showCountryAccessError(responseData)) {
+          return
+        }
         if (responseData.detail) {
           toast.error(responseData.detail)
         } else {

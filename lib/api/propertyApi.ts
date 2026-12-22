@@ -1,12 +1,25 @@
 // /lib/api/propertyApi.ts (not propertyApiSlice.ts)
 
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
+import { showCountryAccessError } from '../gold-access';
 
 const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000'}/api`;
 
 const getAuthHeader = () => {
     const token = localStorage.getItem('access_token');
     return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+// Same upgrade prompt as the RTK Query API for properties outside the user's plan countries.
+const withCountryPrompt = async <T,>(request: () => Promise<T>): Promise<T> => {
+    try {
+        return await request();
+    } catch (error) {
+        if (error instanceof AxiosError && error.response?.status === 403) {
+            showCountryAccessError(error.response.data);
+        }
+        throw error;
+    }
 };
 
 export const propertyApi = {
@@ -32,9 +45,11 @@ export const propertyApi = {
     },
 
     getProperty: async (id: string) => {
-        const response = await axios.get(`${API_BASE_URL}/services/properties/${id}/`, {
-            headers: getAuthHeader(),
-        });
+        const response = await withCountryPrompt(() =>
+            axios.get(`${API_BASE_URL}/services/properties/${id}/`, {
+                headers: getAuthHeader(),
+            })
+        );
         return response.data;
     },
 
