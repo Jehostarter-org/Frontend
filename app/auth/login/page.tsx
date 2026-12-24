@@ -5,7 +5,8 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Phone } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -71,7 +72,8 @@ export default function LoginPage() {
         </section>
 
         {/* Right panel — login form */}
-        <section className="w-full lg:w-2/3 flex items-center justify-center px-5 sm:px-8 py-10 lg:py-0 lg:min-h-dvh bg-white">
+        <section className="w-full lg:w-2/3 flex flex-col px-5 sm:px-8 pt-10 pb-6 lg:pt-0 lg:min-h-dvh bg-white">
+          <div className="flex-1 flex items-center justify-center">
           <div className="w-full max-w-md space-y-6">
             <div className="lg:hidden flex justify-center">
               <Image src={logo2} alt="logo" className="w-14 h-auto" priority />
@@ -179,6 +181,28 @@ export default function LoginPage() {
                 </Link>
               </p>
             </form>
+          </div>
+          </div>
+
+          {/* Contact — pinned to the bottom of the form side */}
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-gray-600">
+            <span className="text-gray-500">Need help?</span>
+            <a
+              href="tel:+61431264779"
+              className="inline-flex items-center gap-1.5 font-medium text-gray-800 hover:text-teal-700"
+            >
+              <Phone className="h-4 w-4 text-teal-600" />
+              +61 431 264 779
+            </a>
+            <a
+              href="https://wa.me/61431264779"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-gray-800 hover:text-teal-700"
+            >
+              <FaWhatsapp className="h-4 w-4 text-[#25D366]" />
+              WhatsApp
+            </a>
           </div>
         </section>
       </main>

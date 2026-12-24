@@ -3,10 +3,16 @@ import "tailwindcss-animate";
 import "leaflet/dist/leaflet.css";
 import { Metadata, Viewport } from "next";
 import { Providers } from "../components/providers";
-import { DM_Sans } from "next/font/google";
+import localFont from "next/font/local";
 
-
-const dmSans = DM_Sans({ subsets: ["latin"], weight: ['400', '500', '700'], display: "swap" });
+// DM Sans is stored in the repo (variable font, Latin) instead of loaded with
+// next/font/google, so builds don't depend on downloading it from Google.
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Jehostarter - Your Migration Companion",
