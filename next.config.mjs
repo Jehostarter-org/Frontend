@@ -22,6 +22,12 @@ const nextConfig = {
         hostname: "api.jehostarter.com",
         pathname: "/**",
       },
+      // ── Staging backend (develop branch) ──────────────────────────────────
+      {
+        protocol: "https",
+        hostname: "api-staging.jehostarter.com",
+        pathname: "/**",
+      },
       // ── Avatar / placeholder services ─────────────────────────────────────
       {
         protocol: "https",
