@@ -18,6 +18,7 @@ import loginImg from '@/public/images/background-2.png';
 import { useLogin } from '@/hooks/use-login';
 import { loginSchema, type LoginInput } from '@/lib/validations/loginAuth';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
+import { LoginFooter } from '@/components/auth/login-footer';
 
 
 export default function LoginPage() {
@@ -182,6 +183,7 @@ export default function LoginPage() {
           </div>
         </section>
       </main>
+      <LoginFooter />
     </div>
   );
 }

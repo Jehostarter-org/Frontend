@@ -6,7 +6,7 @@ import { FaFacebook, FaInstagram, FaTwitter, FaLinkedin } from "react-icons/fa";
 
 export function LoginFooter() {
   return (
-    <footer className='bg-[#143B4A] text-white py-4 lg:py-8 px-20'>
+    <footer className='bg-[#143B4A] text-white py-6 lg:py-8 px-4 lg:px-20'>
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center lg:justify-between gap-8 lg:gap-4'>
             <div className='flex items-center space-x-3 justify-center sm:justify-start'>
@@ -17,7 +17,9 @@ export function LoginFooter() {
               </div>
               <div>
                 <div className='text-sm text-teal-100'>Contact Support</div>
-                <div className='font-semibold whitespace-nowrap'>support@jehostarter.com</div>
+                <a href='tel:+61431264779' className='font-semibold whitespace-nowrap hover:underline'>
+                  +61 431 264 779
+                </a>
               </div>
             </div>
 
