@@ -7,9 +7,27 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { ArrowLeft, UserCheck } from "lucide-react"
+import { ArrowLeft, UserCheck, Clock } from "lucide-react"
 import { useAuth } from "@/components/contexts/auth-context"
 import { showCountryAccessError } from "@/lib/gold-access"
+import { useGetChaperoneQuoteQuery } from "@/lib/api/riderApiSlice"
+
+// Hours a customer can book; 8 hours or more is a full day.
+const HOUR_OPTIONS = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5"]
+
+function formatMoney(amount: string | number | null | undefined, currency: string) {
+  if (amount === null || amount === undefined || amount === "") return "—"
+  try {
+    return new Intl.NumberFormat("en-AU", { style: "currency", currency }).format(Number(amount))
+  } catch {
+    return `${currency} ${Number(amount).toFixed(2)}`
+  }
+}
+
+function localDateString(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 const HELP_TYPES = [
   { value: "arrival", label: "Arrival", description: "Airport pickup, transport assistance, orientation around the local area" },
@@ -70,19 +88,45 @@ export default function BookChaperonePage() {
     description: "",
     notes: "",
     selectedChaperoneId: "",
+    isFullDay: false,
+    expectedHours: "2",
+    date: "",
+    time: "09:00",
   })
+
+  // Price estimate and booking rules for the customer's country (from the backend).
+  const { data: quote, error: quoteError, isFetching: quoteLoading } = useGetChaperoneQuoteQuery(
+    { hours: formData.expectedHours, fullDay: formData.isFullDay },
+    { skip: !token },
+  )
+  const quoteErr = (quoteError as { data?: { detail?: string; code?: string } } | undefined)?.data
+  const chaperoneUnavailable = quoteErr?.code === "chaperone_unavailable" || quoteErr?.code === "country_required"
+  const maxServices = quote?.max_services_per_booking ?? 2
+  const maxAdvanceDays = quote?.max_advance_days ?? 6
+  const today = new Date()
+  const minDate = localDateString(today)
+  const maxDate = localDateString(new Date(today.getTime() + maxAdvanceDays * 24 * 60 * 60 * 1000))
 
   const updateField = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
   const toggleHelpType = (value: string) => {
+    const adding = !formData.helpTypes.includes(value)
+    if (adding && !formData.isFullDay && formData.helpTypes.length >= maxServices) {
+      toast.error(`A standard booking covers up to ${maxServices} services. Choose a full day for more.`)
+      return
+    }
     setFormData((prev) => {
       const selected = prev.helpTypes.includes(value)
         ? prev.helpTypes.filter((v) => v !== value)
         : [...prev.helpTypes, value]
       return { ...prev, helpTypes: selected }
     })
+  }
+
+  const setFullDay = (isFullDay: boolean) => {
+    setFormData((prev) => ({ ...prev, isFullDay }))
   }
 
   useEffect(() => {
@@ -136,6 +180,21 @@ export default function BookChaperonePage() {
       return
     }
 
+    if (!formData.isFullDay && formData.helpTypes.length > maxServices) {
+      toast.error(`A standard booking covers up to ${maxServices} services. Choose a full day, or remove some.`)
+      return
+    }
+
+    if (!formData.date || !formData.time) {
+      toast.error("Please choose a date and time.")
+      return
+    }
+    const scheduledAt = new Date(`${formData.date}T${formData.time}`)
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now()) {
+      toast.error("Please choose a date and time in the future.")
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -154,10 +213,13 @@ export default function BookChaperonePage() {
         country_code: (user?.current_country || user?.currentCountry || "").toUpperCase(),
         city: formData.location,
         notes: formData.notes,
+        scheduled_at: scheduledAt.toISOString(),
         chaperone_details: {
           help_type: formData.helpTypes,
           location: formData.location,
           address: formData.address,
+          is_full_day: formData.isFullDay,
+          expected_hours: formData.isFullDay ? null : formData.expectedHours,
         },
       }
 
@@ -250,7 +312,12 @@ export default function BookChaperonePage() {
           <section className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 text-teal-800 text-xs font-bold">1</span>
-              <h3 className="font-semibold text-gray-900">What do you need help with? (select all that apply)</h3>
+              <h3 className="font-semibold text-gray-900">
+                What do you need help with?{" "}
+                <span className="font-normal text-gray-500 text-sm">
+                  {formData.isFullDay ? "(select all that apply)" : `(up to ${maxServices}, or more with a full day)`}
+                </span>
+              </h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -289,6 +356,114 @@ export default function BookChaperonePage() {
                 </div>
               ))}
             </div>
+          </section>
+
+          {/* Section: Date & duration */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
+              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 text-teal-800 text-xs font-bold">
+                <Clock className="w-3 h-3" />
+              </span>
+              <h3 className="font-semibold text-gray-900">When, and for how long?</h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Date <span className="text-red-500">*</span></Label>
+                <Input
+                  type="date"
+                  min={minDate}
+                  max={maxDate}
+                  value={formData.date}
+                  onChange={(e) => updateField("date", e.target.value)}
+                  className="h-12"
+                />
+                <p className="text-xs text-gray-400">Up to {maxAdvanceDays} days ahead</p>
+              </div>
+              <div className="space-y-2">
+                <Label>Start time <span className="text-red-500">*</span></Label>
+                <Input
+                  type="time"
+                  value={formData.time}
+                  onChange={(e) => updateField("time", e.target.value)}
+                  className="h-12"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setFullDay(false)}
+                className={`p-4 rounded-xl border-2 text-left transition-all ${
+                  !formData.isFullDay ? "border-teal-500 bg-teal-50" : "border-gray-200 hover:border-gray-300"
+                }`}
+              >
+                <span className="block font-medium text-sm text-gray-900">By the hour</span>
+                <span className="block text-xs text-gray-500 mt-1">Up to {maxServices} services</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullDay(true)}
+                className={`p-4 rounded-xl border-2 text-left transition-all ${
+                  formData.isFullDay ? "border-teal-500 bg-teal-50" : "border-gray-200 hover:border-gray-300"
+                }`}
+              >
+                <span className="block font-medium text-sm text-gray-900">
+                  Full day ({quote?.full_day_hours ? Number(quote.full_day_hours) : 8} hours)
+                </span>
+                <span className="block text-xs text-gray-500 mt-1">Any number of services</span>
+              </button>
+            </div>
+
+            {!formData.isFullDay && (
+              <div className="space-y-2">
+                <Label>Expected hours</Label>
+                <select
+                  value={formData.expectedHours}
+                  onChange={(e) => updateField("expectedHours", e.target.value)}
+                  className="h-12 w-full rounded-md border border-gray-300 bg-white px-3 text-sm"
+                >
+                  {HOUR_OPTIONS.map((h) => (
+                    <option key={h} value={h}>
+                      {h} {h === "1" ? "hour" : "hours"}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-400">
+                  You&apos;re charged for the actual time, rounded up to the next 15 minutes, with a minimum of{" "}
+                  {quote?.min_hours ? Number(quote.min_hours) : 1} hour.
+                </p>
+              </div>
+            )}
+
+            {/* Price estimate */}
+            {chaperoneUnavailable ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                {quoteErr?.detail || "Chaperone services are not available in your country yet."}
+              </div>
+            ) : quote ? (
+              <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-700">
+                    {Number(quote.hours)} {Number(quote.hours) === 1 ? "hour" : "hours"} ×{" "}
+                    {formatMoney(quote.hourly_rate, quote.currency)}
+                  </span>
+                  <span className="font-semibold text-gray-900">{formatMoney(quote.estimate, quote.currency)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-700">Petrol</span>
+                  <span className="text-gray-900">{formatMoney(quote.per_km_rate, quote.currency)} per km driven</span>
+                </div>
+                <p className="text-xs text-gray-600 pt-2 border-t border-teal-200">
+                  We&apos;ll hold up to <strong>{formatMoney(quote.hold_amount, quote.currency)}</strong> on your card.
+                  You&apos;re only charged for the actual time and kilometres when the service ends, and the rest is
+                  released. Tips are optional.
+                </p>
+              </div>
+            ) : quoteLoading ? (
+              <p className="text-sm text-gray-500">Working out the price…</p>
+            ) : null}
           </section>
 
           {/* Section 2: Location & Details */}
@@ -374,7 +549,7 @@ export default function BookChaperonePage() {
 
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || chaperoneUnavailable}
             className="px-8 py-3 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Submitting..." : "Submit Request"}
