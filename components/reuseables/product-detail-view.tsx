@@ -275,26 +275,34 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
           {!isOwner && (
           <Card className="border-teal-100 bg-teal-50/30 overflow-hidden shadow-sm shrink-0">
             <CardContent className="p-5 space-y-4">
-              <div className="flex items-center gap-3 text-teal-800">
-                <ShieldCheck className="h-5 w-5" />
-                <span className="text-sm font-semibold">Buyer Protection Guaranteed</span>
-              </div>
+              <p className="text-sm text-gray-600">
+                Jehostarter is an open market: you buy directly from the seller. Contact them to agree payment and pickup,
+                or spread the cost with a Jehostarter instalment plan.
+              </p>
+              <Button
+                className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white text-lg font-bold shadow-md transition-all active:scale-[0.98]"
+                onClick={handleMessageSeller}
+                disabled={isStartingConversation}
+              >
+                <MessageCircle className="w-5 h-5 mr-2" />
+                {isStartingConversation ? "Opening chat..." : "Contact seller to buy"}
+              </Button>
               <div>
                 <Button
-                  className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white text-lg font-bold shadow-md transition-all active:scale-[0.98]"
+                  variant="outline"
+                  className="w-full h-11 border-teal-600 text-teal-700 hover:bg-teal-50 font-semibold"
                   onClick={() => {
                     if (!listingId) { toast.error("Product not available"); return; }
                     setPayMenuOpen((prev) => !prev);
                   }}
                 >
-                  <CreditCard className="w-5 h-5 mr-2" /> Pay Installmentally
+                  <CreditCard className="w-5 h-5 mr-2" /> Pay in instalments
                   <ChevronDown className={cn("w-4 h-4 ml-1 transition-transform", payMenuOpen && "rotate-180")} />
                 </Button>
-
                 {payMenuOpen && (
                   <div className="mt-3 space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-200">
                     <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                      Choose how you want to pay
+                      Choose a plan
                     </p>
                     {[
                       {
@@ -343,25 +351,15 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
                         </div>
                       </button>
                     ))}
-                    <button
-                      onClick={() => {
-                        setPayMenuOpen(false);
-                        if (!listingId) { toast.error("Product not available"); return; }
-                        const params = new URLSearchParams({
-                          productId: listingId,
-                          productName: product?.title ?? "Product",
-                          price: price.toString(),
-                          currency,
-                          plan: "full",
-                        });
-                        router.push(`/dashboard/payment?${params.toString()}`);
-                      }}
-                      className="w-full text-left text-[12px] font-semibold text-teal-700 underline underline-offset-2"
-                    >
-                      Or pay in full — {formatPrice(price, currency)} once
-                    </button>
+                    <p className="text-[12px] text-gray-500">
+                      Your card is charged automatically on each due date. You collect the item from the seller after the last payment.
+                    </p>
                   </div>
                 )}
+              </div>
+              <div className="flex items-start gap-2 text-[12px] text-gray-500">
+                <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-teal-700" />
+                <span>Instalment payments are handled by Jehostarter. Sales paid directly to the seller are between you and the seller.</span>
               </div>
             </CardContent>
           </Card>
@@ -373,24 +371,6 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
               <div className="space-y-2">
                 <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Description</h3>
                 <p className="text-sm lg:text-base text-gray-700 leading-relaxed">{product.description}</p>
-              </div>
-            )}
-
-            {!isOwner && (
-              <div className="border-t pt-6">
-                <div className="space-y-3">
-                  <h3 className="font-bold flex items-center gap-2 text-gray-900 text-sm">
-                    <MessageCircle className="h-5 w-5 text-teal-600" />
-                    Chat with Seller
-                  </h3>
-                  <Button
-                    className="w-full bg-teal-600 text-white hover:bg-teal-700 h-11"
-                    onClick={handleMessageSeller}
-                    disabled={isStartingConversation}
-                  >
-                    {isStartingConversation ? "Opening chat..." : "Send Message"}
-                  </Button>
-                </div>
               </div>
             )}
 

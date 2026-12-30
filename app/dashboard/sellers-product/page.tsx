@@ -10,7 +10,7 @@ import { ProductItemCard } from "@/components/reuseables/productItemCard";
 import { useCurrency } from "@/components/contexts/currencyContext";
 import {
   Store, Plus, Package, TrendingUp, Settings,
-  MapPin, Phone, Globe, ArrowRight, Sparkles,
+  MapPin, Phone, Globe, ArrowRight, Sparkles, AlertTriangle,
 } from "lucide-react";
 
 export default function SellersProductPage() {
@@ -104,6 +104,23 @@ export default function SellersProductPage() {
   return (
     <DashboardShell>
       <div className="min-h-screen bg-gray-50 p-4 md:p-8 space-y-8">
+
+        {shop.on_hold && (
+          <div className="flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="space-y-1">
+              <p className="font-bold">Your shop is on hold</p>
+              <p>
+                {shop.hold_reason || "You owe money for a refund."} Until it&apos;s repaid your listings are hidden, buyers
+                can&apos;t contact you about them or start orders, and you can&apos;t add or boost listings. Add funds
+                to your Stripe account and your shop comes back online automatically, or contact support.
+              </p>
+              <Link href="/dashboard/orders" className="font-semibold underline">
+                See your orders
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Shop header */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
