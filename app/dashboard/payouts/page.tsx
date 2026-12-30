@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, ExternalLink, Landmark, Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, Landmark, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import DashboardShell from "@/components/dashboard/dashboard-layout.tsx";
@@ -33,6 +33,38 @@ interface SectionProps {
   onRefresh: () => void;
 }
 
+// One plain status instead of Stripe's raw flags. Clicking "Set up payouts" creates an
+// empty Stripe account before sending the user to Stripe, so "connected" alone doesn't
+// mean anything has been set up.
+function payoutState(status: ConnectStatus) {
+  if (!status.connected) {
+    return {
+      label: "Not set up",
+      detail: "Set up payouts with Stripe to get paid.",
+      tone: "bg-gray-100 text-gray-700",
+      button: "Set up payouts with Stripe",
+    };
+  }
+  if (!status.onboarding_completed) {
+    return {
+      label: "Setup not finished",
+      detail: "You still need to enter your details and bank account on Stripe. You can't be paid until you do.",
+      tone: "bg-amber-50 text-amber-800",
+      button: "Finish payout setup",
+    };
+  }
+  if (!status.payouts_enabled) {
+    return {
+      label: "Waiting for Stripe",
+      detail:
+        "Stripe is checking your details. This can take from a few minutes to a couple of days. If Stripe needs anything else, you'll be asked here.",
+      tone: "bg-blue-50 text-blue-800",
+      button: "Check or update details on Stripe",
+    };
+  }
+  return null;
+}
+
 function PayoutSection({
   title,
   description,
@@ -56,7 +88,7 @@ function PayoutSection({
     }
   };
 
-  const ready = status?.connected && status.onboarding_completed && status.payouts_enabled;
+  const state = status ? payoutState(status) : null;
 
   return (
     <Card className="space-y-4 rounded-2xl border-none p-6 shadow-md">
@@ -85,40 +117,33 @@ function PayoutSection({
 
       {!isLoading && !error && status && (
         <>
-          <ul className="space-y-1.5 text-sm">
-            <li className="flex justify-between">
-              <span className="text-gray-500">Stripe account</span>
-              <span className="font-semibold">{status.connected ? "Created" : "Not set up"}</span>
-            </li>
-            <li className="flex justify-between">
-              <span className="text-gray-500">Details submitted</span>
-              <span className="font-semibold">{status.onboarding_completed ? "Yes" : "No"}</span>
-            </li>
-            <li className="flex justify-between">
-              <span className="text-gray-500">Can receive payouts</span>
-              <span className="font-semibold">{status.payouts_enabled ? "Yes" : "No"}</span>
-            </li>
-          </ul>
-
-          {ready ? (
-            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-600">
-              <CheckCircle2 className="h-4 w-4" /> You&apos;re ready to get paid.
-            </p>
+          {state ? (
+            <>
+              <div className={`rounded-lg p-3 text-sm ${state.tone}`}>
+                <p className="flex items-center gap-2 font-semibold">
+                  <Clock className="h-4 w-4" /> {state.label}
+                </p>
+                <p className="mt-1">{state.detail}</p>
+              </div>
+              <Button
+                onClick={start}
+                disabled={isStarting}
+                className="bg-teal-600 hover:bg-teal-700"
+              >
+                {isStarting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    {state.button}
+                  </>
+                )}
+              </Button>
+            </>
           ) : (
-            <Button
-              onClick={start}
-              disabled={isStarting}
-              className="bg-teal-600 hover:bg-teal-700"
-            >
-              {isStarting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  {status.connected ? "Continue payout setup" : "Set up payouts with Stripe"}
-                </>
-              )}
-            </Button>
+            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-600">
+              <CheckCircle2 className="h-4 w-4" /> Ready to get paid. Payouts go to your bank account through Stripe.
+            </p>
           )}
         </>
       )}
