@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, UserCheck, Clock } from "lucide-react"
 import { useAuth } from "@/components/contexts/auth-context"
-import { showCountryAccessError } from "@/lib/gold-access"
+import { showCountryAccessError, UPGRADE_PATH } from "@/lib/gold-access"
 import { useGetChaperoneQuoteQuery } from "@/lib/api/riderApiSlice"
 
 // Hours a customer can book; 8 hours or more is a full day.
@@ -61,6 +61,20 @@ interface ChaperoneProfile {
   full_name: string
 }
 
+function isInPast(date: Date): boolean {
+  return date.getTime() < Date.now()
+}
+
+// "AU" -> "Australia", falling back to the code itself.
+function countryName(code: string): string {
+  if (!code) return "your country"
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
 function useAuthToken() {
   const [token, setToken] = useState<string | null>(null)
 
@@ -94,13 +108,28 @@ export default function BookChaperonePage() {
     time: "09:00",
   })
 
-  // Price estimate and booking rules for the customer's country (from the backend).
+  // Where the chaperone is needed: where the user lives now, or (to book before
+  // arriving) their destination country. Defaults to the destination when there is one.
+  const homeCountry = (user?.current_country || user?.currentCountry || "").toUpperCase()
+  const destinationCountry = (user?.destination_country || user?.destinationCountry || "").toUpperCase()
+  const hasDestination = !!destinationCountry && destinationCountry !== homeCountry
+  const [countryChoice, setCountryChoice] = useState<"home" | "destination" | null>(null)
+  const serviceCountry =
+    (countryChoice ?? (hasDestination ? "destination" : "home")) === "destination" && hasDestination
+      ? destinationCountry
+      : homeCountry
+
+  // Price estimate and booking rules for that country (from the backend).
   const { data: quote, error: quoteError, isFetching: quoteLoading } = useGetChaperoneQuoteQuery(
-    { hours: formData.expectedHours, fullDay: formData.isFullDay },
+    { hours: formData.expectedHours, fullDay: formData.isFullDay, country: serviceCountry || undefined },
     { skip: !token },
   )
   const quoteErr = (quoteError as { data?: { detail?: string; code?: string } } | undefined)?.data
-  const chaperoneUnavailable = quoteErr?.code === "chaperone_unavailable" || quoteErr?.code === "country_required"
+  const goldRequired = quoteErr?.code === "gold_required"
+  const chaperoneUnavailable =
+    quoteErr?.code === "chaperone_unavailable" ||
+    quoteErr?.code === "country_required" ||
+    quoteErr?.code === "country_not_available"
   const maxServices = quote?.max_services_per_booking ?? 2
   const maxAdvanceDays = quote?.max_advance_days ?? 6
   const today = new Date()
@@ -190,7 +219,7 @@ export default function BookChaperonePage() {
       return
     }
     const scheduledAt = new Date(`${formData.date}T${formData.time}`)
-    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now()) {
+    if (Number.isNaN(scheduledAt.getTime()) || isInPast(scheduledAt)) {
       toast.error("Please choose a date and time in the future.")
       return
     }
@@ -209,8 +238,8 @@ export default function BookChaperonePage() {
       const payload = {
         service_type: "chaperone",
         description,
-        // The country the chaperone is needed in: where the user is now.
-        country_code: (user?.current_country || user?.currentCountry || "").toUpperCase(),
+        // The country the chaperone is needed in (home or destination, chosen above).
+        country_code: serviceCountry,
         city: formData.location,
         notes: formData.notes,
         scheduled_at: scheduledAt.toISOString(),
@@ -308,6 +337,33 @@ export default function BookChaperonePage() {
         </p>
 
         <div className="space-y-8">
+          {hasDestination && (
+            <section className="space-y-3">
+              <h3 className="font-semibold text-gray-900">Where do you need the chaperone?</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {([
+                  ["destination", destinationCountry, "My destination: book before you arrive"],
+                  ["home", homeCountry, "Where I live now"],
+                ] as const).map(([choice, code, hint]) => {
+                  const selected = serviceCountry === code
+                  return (
+                    <button
+                      key={choice}
+                      type="button"
+                      onClick={() => setCountryChoice(choice)}
+                      className={`rounded-xl border p-4 text-left transition-colors ${
+                        selected ? "border-teal-500 bg-teal-50" : "border-gray-200 hover:border-teal-300"
+                      }`}
+                    >
+                      <span className="block font-medium text-gray-900">{countryName(code)}</span>
+                      <span className="block text-xs text-gray-500 mt-1">{hint}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Section 1: Help Type */}
           <section className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
@@ -438,9 +494,18 @@ export default function BookChaperonePage() {
             )}
 
             {/* Price estimate */}
-            {chaperoneUnavailable ? (
+            {goldRequired ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 space-y-2">
+                <p>
+                  Booking a chaperone in {countryName(serviceCountry)} before you arrive needs a Gold membership.
+                </p>
+                <Button type="button" size="sm" onClick={() => router.push(UPGRADE_PATH)}>
+                  Upgrade to Gold
+                </Button>
+              </div>
+            ) : chaperoneUnavailable ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                {quoteErr?.detail || "Chaperone services are not available in your country yet."}
+                {quoteErr?.detail || `Chaperone services are not available in ${countryName(serviceCountry)} yet.`}
               </div>
             ) : quote ? (
               <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm space-y-2">
@@ -474,9 +539,11 @@ export default function BookChaperonePage() {
             </div>
 
             <div className="space-y-2">
-              <Label>Your Location / City <span className="text-red-500">*</span></Label>
+              <Label>
+                City in {countryName(serviceCountry)} <span className="text-red-500">*</span>
+              </Label>
               <Input
-                placeholder="e.g., Lagos, Abuja"
+                placeholder={serviceCountry === "AU" ? "e.g., Sydney, Melbourne" : "e.g., Lagos, Abuja"}
                 value={formData.location}
                 onChange={(e) => updateField("location", e.target.value)}
                 className="h-12"
@@ -486,7 +553,11 @@ export default function BookChaperonePage() {
             <div className="space-y-2">
               <Label>Full Address <span className="text-red-500">*</span></Label>
               <Input
-                placeholder="e.g., 123 Main Street, Victoria Island, Lagos"
+                placeholder={
+                  serviceCountry === "AU"
+                    ? "e.g., 12 George Street, Sydney NSW (where you'll be staying)"
+                    : "e.g., 123 Main Street, Victoria Island, Lagos"
+                }
                 value={formData.address}
                 onChange={(e) => updateField("address", e.target.value)}
                 className="h-12"

@@ -466,11 +466,15 @@ export const riderApiSlice = apiSlice.injectEndpoints({
 
         // GET /api/services/my-jobs/ — driver's own jobs (all statuses)
         // GET /api/services/chaperone/quote/?hours=3 | ?full_day=1 — price before booking
-        getChaperoneQuote: builder.query<ChaperoneQuote, { hours?: string; fullDay?: boolean }>({
-            query: ({ hours, fullDay }) =>
-                fullDay
-                    ? "/services/chaperone/quote/?full_day=1"
-                    : `/services/chaperone/quote/?hours=${encodeURIComponent(hours ?? "")}`,
+        getChaperoneQuote: builder.query<ChaperoneQuote, { hours?: string; fullDay?: boolean; country?: string }>({
+            query: ({ hours, fullDay, country }) => {
+                const params = new URLSearchParams()
+                if (fullDay) params.set("full_day", "1")
+                else params.set("hours", hours ?? "")
+                // The country the chaperone is needed in; the backend defaults to where the user lives.
+                if (country) params.set("country", country)
+                return `/services/chaperone/quote/?${params.toString()}`
+            },
         }),
 
         getMyProviderJobs: builder.query<ServiceRequest[], void>({
