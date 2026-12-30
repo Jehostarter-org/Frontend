@@ -16,12 +16,12 @@ import {
   useCreateOrderMutation,
 } from "@/lib/api/ordersApiSlice";
 
-type Plan = "full" | "weekly" | "monthly";
+// Jehostarter only handles instalment plans; full-price sales are arranged with the seller.
+type Plan = "weekly" | "monthly";
 
 const PLAN_CONFIG: Record<Plan, { label: string; splits: number; period: string }> = {
-  full: { label: "Pay in full", splits: 1, period: "once" },
-  weekly: { label: "Weekly payment", splits: 4, period: "week" },
-  monthly: { label: "Monthly payment", splits: 3, period: "month" },
+  weekly: { label: "4 weekly payments", splits: 4, period: "week" },
+  monthly: { label: "3 monthly payments", splits: 3, period: "month" },
 };
 
 function errorText(err: unknown, fallback: string): string {
@@ -45,14 +45,13 @@ function CheckoutForm() {
   const price = parseFloat(params.get("price") ?? "0") || 0;
   const currency = params.get("currency") ?? "USD";
   const rawPlan = params.get("plan");
-  const plan: Plan = rawPlan === "weekly" || rawPlan === "monthly" ? rawPlan : "full";
+  const plan: Plan = rawPlan === "weekly" ? "weekly" : "monthly";
   const cfg = PLAN_CONFIG[plan];
 
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<null | { full: boolean; message: string }>(null);
+  const [done, setDone] = useState(false);
 
-  const perPayment = cfg.splits > 0 ? price / cfg.splits : price;
-  const isInstallment = plan !== "full";
+  const perPayment = price / cfg.splits;
 
   const handlePay = async () => {
     if (!productId || price <= 0) {
@@ -64,9 +63,8 @@ function CheckoutForm() {
       // 1. Create the order (backend also creates a SetupIntent for the card)
       const created = await createOrder({
         listing_id: productId,
-        payment_type: isInstallment ? "installment" : "full",
-        installments_count: cfg.splits,
-        interval: plan === "weekly" ? "weekly" : "monthly",
+        payment_type: "installment",
+        plan,
       }).unwrap();
 
       const secret = created.client_secret;
@@ -82,18 +80,14 @@ function CheckoutForm() {
         return;
       }
 
-      // 3. Attach it to the order. A full payment is charged right here;
-      //    an installment order waits for admin approval before the first charge.
-      const attached = await attachPaymentMethod({
+      // 3. Attach it to the order. The first payment is charged once the order is approved.
+      await attachPaymentMethod({
         orderId: created.order.id,
         payment_method_id: saved.paymentMethodId,
         customer_id: created.customer_id || undefined,
       }).unwrap();
 
-      setDone({
-        full: !isInstallment,
-        message: attached.message,
-      });
+      setDone(true);
     } catch (err) {
       toast.error(errorText(err, "Payment failed. Please try again."));
     } finally {
@@ -106,16 +100,11 @@ function CheckoutForm() {
       <Card className="rounded-2xl border-none shadow-xl">
         <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
           <CheckCircle2 className="h-14 w-14 text-teal-600" />
-          <h2 className="text-2xl font-bold text-gray-900">
-            {done.full ? "Payment successful" : "Order submitted"}
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900">Order submitted</h2>
           <p className="max-w-md text-sm text-gray-600">
-            {done.full
-              ? `You paid ${formatPrice(price, currency)} for ${productName}.`
-              : `Your card is saved. Once your order is approved, the first payment of ${formatPrice(
-                  perPayment,
-                  currency
-                )} is charged automatically.`}
+            Your card is saved. Once your order is approved, the first payment of{" "}
+            {formatPrice(perPayment, currency)} is charged, then one every {cfg.period}. You collect{" "}
+            {productName} from the seller after the last payment.
           </p>
           <Button
             onClick={() => router.push("/dashboard/orders")}
@@ -147,14 +136,16 @@ function CheckoutForm() {
             <span className="text-gray-500">Total</span>
             <span className="font-semibold text-gray-900">{formatPrice(price, currency)}</span>
           </div>
-          {isInstallment && (
-            <div className="flex justify-between border-t pt-3 text-teal-700">
-              <span className="font-semibold">
-                {cfg.splits} payments of
-              </span>
-              <span className="text-lg font-black">{formatPrice(perPayment, currency)}</span>
-            </div>
-          )}
+          <div className="flex justify-between border-t pt-3 text-teal-700">
+            <span className="font-semibold">
+              {cfg.splits} payments of
+            </span>
+            <span className="text-lg font-black">{formatPrice(perPayment, currency)}</span>
+          </div>
+          <p className="text-xs text-gray-500">
+            You collect the item after the last payment. If you cancel before then, you get back what you paid,
+            minus any cancellation fee shown on your order.
+          </p>
         </CardContent>
       </Card>
 
@@ -168,9 +159,7 @@ function CheckoutForm() {
           <CardField />
           <p className="flex items-center gap-2 text-xs text-gray-500">
             <Lock className="h-3.5 w-3.5" />
-            {isInstallment
-              ? "Your card is saved securely with Stripe and charged for each installment."
-              : "Your card is charged securely by Stripe."}
+            Your card is saved securely with Stripe and charged on each due date.
           </p>
           <Button
             onClick={handlePay}
@@ -179,10 +168,8 @@ function CheckoutForm() {
           >
             {busy ? (
               <Loader2 className="h-5 w-5 animate-spin" />
-            ) : isInstallment ? (
-              "Save card & place order"
             ) : (
-              `Pay ${formatPrice(price, currency)}`
+              "Save card & place order"
             )}
           </Button>
         </CardContent>

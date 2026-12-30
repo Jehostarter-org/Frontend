@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, PackageOpen } from "lucide-react";
+import { toast } from "sonner";
+import { AlertTriangle, Loader2, PackageCheck, PackageOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import DashboardShell from "@/components/dashboard/dashboard-layout.tsx";
 import { useCurrency } from "@/components/contexts/currencyContext";
 import {
   unwrapList,
+  useCancelOrderMutation,
+  useConfirmOrderCollectionMutation,
   useGetMyOrdersQuery,
   useGetShopOrdersQuery,
   type OrderItem,
@@ -14,11 +18,14 @@ import {
 
 const ORDER_STATUS: Record<string, { label: string; color: string }> = {
   pending: { label: "Awaiting approval", color: "bg-amber-100 text-amber-700 border-amber-300" },
-  approved: { label: "Approved", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+  approved: { label: "Paying in instalments", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
   rejected: { label: "Rejected", color: "bg-red-100 text-red-700 border-red-300" },
-  in_fulfillment: { label: "In fulfillment", color: "bg-blue-100 text-blue-700 border-blue-300" },
-  completed: { label: "Completed", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+  in_fulfillment: { label: "Paying in instalments", color: "bg-blue-100 text-blue-700 border-blue-300" },
+  ready_for_collection: { label: "Ready to collect", color: "bg-teal-100 text-teal-700 border-teal-300" },
+  completed: { label: "Collected", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
   cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-600 border-gray-300" },
+  refund_pending: { label: "Refund in progress", color: "bg-orange-100 text-orange-700 border-orange-300" },
+  refunded: { label: "Refunded", color: "bg-gray-100 text-gray-600 border-gray-300" },
 };
 
 const INSTALLMENT_COLOR: Record<string, string> = {
@@ -29,10 +36,57 @@ const INSTALLMENT_COLOR: Record<string, string> = {
   refunded: "text-gray-500",
 };
 
+const CANCELLED_BY: Record<string, string> = {
+  buyer: "the buyer",
+  seller: "the seller",
+  missed_payment: "a missed payment",
+  admin: "Jehostarter",
+};
+
+function errorText(err: unknown, fallback: string): string {
+  const data = (err as { data?: { detail?: string } | string })?.data;
+  if (typeof data === "string") return data;
+  return data?.detail || fallback;
+}
+
 function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
   const { formatPrice } = useCurrency();
+  const money = (v: string | number) => formatPrice(typeof v === "string" ? parseFloat(v) : v, order.currency);
   const cfg = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending;
   const paid = order.installments.filter((i) => i.status === "paid").length;
+  const ended = ["cancelled", "refund_pending", "refunded", "rejected"].includes(order.status);
+  const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
+  const [confirmCollection, { isLoading: confirming }] = useConfirmOrderCollectionMutation();
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [reason, setReason] = useState("");
+  const preview = order.cancel_preview;
+  const planLabel = order.plan === "weekly" ? "Weekly plan" : order.plan === "monthly" ? "Monthly plan" : "Instalments";
+  const sellerTotal = order.installments.reduce((sum, i) => sum + parseFloat(i.seller_amount), 0);
+
+  const doCancel = async () => {
+    try {
+      const res = await cancelOrder({ orderId: order.id, reason }).unwrap();
+      setConfirmingCancel(false);
+      toast.success(
+        res.status === "refund_pending"
+          ? "Order cancelled. The refund is waiting for the seller to return the money."
+          : res.status === "refunded"
+            ? "Order cancelled and refunded."
+            : "Order cancelled."
+      );
+    } catch (err) {
+      toast.error(errorText(err, "Could not cancel the order."));
+    }
+  };
+
+  const doConfirm = async () => {
+    try {
+      await confirmCollection({ orderId: order.id }).unwrap();
+      toast.success("Thanks! The order is complete.");
+    } catch (err) {
+      toast.error(errorText(err, "Could not confirm collection."));
+    }
+  };
 
   return (
     <Card className="space-y-4 rounded-2xl border-none p-5 shadow-md">
@@ -40,15 +94,12 @@ function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
         <div>
           <p className="font-bold text-gray-900">{order.listing_title}</p>
           <p className="text-xs text-gray-500">
-            {seller ? "Your shop" : order.shop_name} ·{" "}
-            {new Date(order.created_at).toLocaleDateString()} ·{" "}
-            {order.payment_type === "full" ? "Paid in full" : "Installments"}
+            {seller ? `Buyer: ${order.buyer_username}` : order.shop_name} ·{" "}
+            {new Date(order.created_at).toLocaleDateString()} · {planLabel}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-lg font-black text-gray-900">
-            {formatPrice(parseFloat(order.total_price), order.currency)}
-          </p>
+          <p className="text-lg font-black text-gray-900">{money(order.total_price)}</p>
           <span
             className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cfg.color}`}
           >
@@ -57,16 +108,65 @@ function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
         </div>
       </div>
 
+      {seller && order.installments.length > 0 && (
+        <p className="text-xs text-gray-500">
+          You receive {money(sellerTotal)} in total, paid as each instalment comes in (Jehostarter fee{" "}
+          {parseFloat(order.fee_percent)}%).
+        </p>
+      )}
+
       {order.status === "rejected" && order.rejection_reason && (
         <p className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
           Reason: {order.rejection_reason}
         </p>
       )}
 
-      {order.payment_type === "installment" && order.installments.length > 0 && (
+      {order.status === "ready_for_collection" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-50 p-3 text-sm text-teal-800">
+          <span>
+            {seller
+              ? "Fully paid. The buyer will collect the item from you."
+              : "Fully paid. Arrange collection with the seller, then confirm here."}
+          </span>
+          {!seller && (
+            <Button size="sm" onClick={doConfirm} disabled={confirming} className="bg-teal-600 hover:bg-teal-700">
+              {confirming ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="mr-1 h-4 w-4" />}
+              I&apos;ve collected it
+            </Button>
+          )}
+        </div>
+      )}
+
+      {(order.status === "cancelled" || order.status === "refund_pending" || order.status === "refunded") &&
+        order.cancelled_by && (
+          <div className="space-y-1 rounded-lg bg-gray-50 p-3 text-xs text-gray-700">
+            <p>
+              Cancelled by {CANCELLED_BY[order.cancelled_by] ?? "Jehostarter"}
+              {order.cancel_reason ? `: "${order.cancel_reason}"` : ""}.
+            </p>
+            {parseFloat(order.refund_amount) > 0 && (
+              <p>
+                Refund to the buyer: <strong>{money(order.refund_amount)}</strong>
+                {parseFloat(order.cancellation_fee) > 0 && <> (cancellation fee {money(order.cancellation_fee)})</>}
+                {order.status === "refunded" && " — sent."}
+              </p>
+            )}
+          </div>
+        )}
+
+      {order.status === "refund_pending" && parseFloat(order.seller_owed_amount) > 0 && (
+        <p className="flex items-start gap-2 rounded-lg bg-orange-50 p-3 text-xs text-orange-800">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          {seller
+            ? `You need to return ${money(order.seller_owed_amount)} for this refund, but your Stripe balance is too low. Add funds to your Stripe account. If it isn't repaid within 7 days, your shop is put on hold.`
+            : "Your refund is waiting for the seller to return the money. We'll notify you as soon as it's sent."}
+        </p>
+      )}
+
+      {order.installments.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400">
-            Installments ({paid}/{order.installments.length} paid)
+            Instalments ({paid}/{order.installments.length} paid)
           </p>
           <div className="divide-y rounded-xl border">
             {order.installments.map((i) => (
@@ -80,16 +180,66 @@ function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
                   )}
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="font-semibold">
-                    {formatPrice(parseFloat(i.amount), order.currency)}
-                  </span>
-                  <span className={`text-xs font-bold ${INSTALLMENT_COLOR[i.status] ?? ""}`}>
-                    {i.status}
-                  </span>
+                  <span className="font-semibold">{money(i.amount)}</span>
+                  {ended && i.status !== "paid" ? (
+                    <span className="text-xs font-bold text-gray-400">cancelled</span>
+                  ) : parseFloat(i.refunded_amount) > 0 ? (
+                    <span className="text-xs font-bold text-gray-500">refunded {money(i.refunded_amount)}</span>
+                  ) : (
+                    <span className={`text-xs font-bold ${INSTALLMENT_COLOR[i.status] ?? ""}`}>
+                      {i.status === "failed" && i.attempts > 0 ? "payment failed" : i.status}
+                    </span>
+                  )}
                 </span>
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {preview && (
+        <div className="border-t pt-3">
+          {!confirmingCancel ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-red-200 text-red-600 hover:bg-red-50"
+              onClick={() => setConfirmingCancel(true)}
+            >
+              Cancel order
+            </Button>
+          ) : (
+            <div className="space-y-3 rounded-xl bg-red-50 p-4 text-sm text-red-900">
+              <p className="font-semibold">Cancel this order?</p>
+              {parseFloat(preview.paid) > 0 ? (
+                <p className="text-xs">
+                  Paid so far: {money(preview.paid)}.{" "}
+                  {parseFloat(preview.cancellation_fee) > 0 && <>Cancellation fee: {money(preview.cancellation_fee)}. </>}
+                  {seller ? "The buyer gets back" : "You get back"} <strong>{money(preview.refund)}</strong>
+                  {seller
+                    ? ". Your share of the payments is taken back from your Stripe account first."
+                    : ", once the seller's share has been returned."}
+                </p>
+              ) : (
+                <p className="text-xs">Nothing has been charged yet.</p>
+              )}
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Reason (optional)"
+                maxLength={500}
+                className="w-full rounded-lg border border-red-200 bg-white p-2 text-xs"
+              />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={doCancel} disabled={cancelling} className="bg-red-600 hover:bg-red-700">
+                  {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : "Yes, cancel"}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirmingCancel(false)}>
+                  Keep order
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </Card>

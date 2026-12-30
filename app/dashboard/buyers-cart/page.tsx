@@ -77,15 +77,11 @@ export default function BuyersCart() {
                               <Button
                                 className='w-full bg-primary hover:bg-primary/90'
                                 onClick={() => {
-                                  const params = new URLSearchParams({
-                                    productId: item.id,
-                                    productName: item.name,
-                                    price: (item.price * item.quantity).toString(),
-                                  });
-                                  router.push(`/dashboard/payment?${params.toString()}`);
+                                  // Buying happens with the seller (or on an instalment plan) from the item page
+                                  router.push(`/dashboard/product/marketplace/${item.id}`);
                                 }}
                               >
-                                Buy
+                                View &amp; buy
                               </Button>
                             </div>
                           </div>

@@ -10,14 +10,33 @@ export interface InstallmentItem {
   seller_amount: string;
   due_date: string | null;
   status: "pending" | "authorized" | "paid" | "failed" | "refunded";
-  payment_id: string;
   paid_at: string | null;
+  attempts: number;
+  refunded_amount: string;
   created_at: string;
+}
+
+export type OrderStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "in_fulfillment"
+  | "ready_for_collection"
+  | "completed"
+  | "cancelled"
+  | "refund_pending"
+  | "refunded";
+
+export interface CancelPreview {
+  paid: string;
+  cancellation_fee: string;
+  refund: string;
 }
 
 export interface OrderItem {
   id: string;
   buyer: string;
+  buyer_username: string;
   shop: string;
   shop_name: string;
   listing: string;
@@ -25,18 +44,33 @@ export interface OrderItem {
   total_price: string;
   currency: string;
   payment_type: "full" | "installment";
-  status: "pending" | "approved" | "rejected" | "in_fulfillment" | "completed" | "cancelled";
+  plan: "" | "weekly" | "monthly";
+  fee_percent: string;
+  status: OrderStatus;
   rejection_reason: string;
   installments: InstallmentItem[];
+  collected_at: string | null;
+  cancelled_by: "" | "buyer" | "seller" | "missed_payment" | "admin";
+  cancel_reason: string;
+  cancelled_at: string | null;
+  cancellation_fee: string;
+  refund_amount: string;
+  refunded_at: string | null;
+  seller_owed_amount: string;
+  seller_owed_since: string | null;
+  /** How the signed-in user relates to this order */
+  my_role: "buyer" | "seller" | "admin" | null;
+  /** What the buyer would get back if this user cancelled now; null when it can't be cancelled */
+  cancel_preview: CancelPreview | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface CreateOrderPayload {
   listing_id: string;
-  payment_type: "full" | "installment";
-  installments_count?: number;
-  interval?: "weekly" | "monthly";
+  /** Jehostarter only handles instalment plans */
+  payment_type: "installment";
+  plan: "weekly" | "monthly";
 }
 
 export interface CreateOrderResponse {
@@ -88,6 +122,31 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Order"],
     }),
 
+    cancelOrder: builder.mutation<OrderItem, { orderId: string; reason?: string }>({
+      query: ({ orderId, ...body }) => ({
+        url: `/shops/orders/${orderId}/cancel/`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Order", "AdminOrder"],
+    }),
+
+    confirmOrderCollection: builder.mutation<OrderItem, { orderId: string }>({
+      query: ({ orderId }) => ({
+        url: `/shops/orders/${orderId}/confirm-collection/`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Order", "AdminOrder"],
+    }),
+
+    adminMarkSellerRepaid: builder.mutation<OrderItem & { buyer_refunded: boolean }, { orderId: string }>({
+      query: ({ orderId }) => ({
+        url: `/shops/admin/orders/${orderId}/seller-repaid/`,
+        method: "POST",
+      }),
+      invalidatesTags: ["AdminOrder", "Order"],
+    }),
+
     adminGetOrders: builder.query<Paginated<OrderItem>, { status?: string } | void>({
       query: (params) => ({ url: "/shops/admin/orders/", params: params ?? {} }),
       providesTags: ["AdminOrder"],
@@ -114,4 +173,7 @@ export const {
   useGetShopOrdersQuery,
   useAdminGetOrdersQuery,
   useAdminProcessOrderMutation,
+  useCancelOrderMutation,
+  useConfirmOrderCollectionMutation,
+  useAdminMarkSellerRepaidMutation,
 } = ordersApiSlice;
