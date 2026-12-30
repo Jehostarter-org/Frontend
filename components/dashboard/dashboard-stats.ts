@@ -1,6 +1,7 @@
-import { Globe, Bell, Inbox, Package, ShoppingCart, Tag, Car, Building, Shirt, Laptop, Sofa, Baby, BookOpen, Wrench, Users, Zap, Boxes, Landmark } from "lucide-react";
+import { Globe, Bell, Inbox, Package, ShoppingCart, Tag, Car, Building, Shirt, Laptop, Sofa, Baby, BookOpen, Wrench, Users, Zap, Boxes, Landmark, UserCheck } from "lucide-react";
 
 export const payoutsNavItem = { icon: Landmark, label: "Payouts", href: "/dashboard/payouts" };
+export const chaperoneJobsNavItem = { icon: UserCheck, label: "My chaperone jobs", href: "/dashboard/chaperone/my-jobs" };
 
 export const navigationItems = [
   { icon: Globe, label: "Shop", href: "/dashboard/product/marketplace" },

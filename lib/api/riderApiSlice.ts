@@ -62,6 +62,47 @@ export interface AirportPickupDetails {
     passenger_picked_up_at?: string | null;
 }
 
+// Hourly chaperone pricing. Money values are decimal strings in the booking's currency.
+export interface ChaperoneDetails {
+    help_type: string[];
+    location?: string;
+    address?: string;
+    expected_hours?: string | null;
+    is_full_day?: boolean;
+    hourly_rate?: string | null;
+    per_km_rate?: string | null;
+    commission_percent?: string | null;
+    min_hours?: string | null;
+    full_day_hours?: string | null;
+    hold_amount?: string | null;
+    started_at?: string | null;
+    finished_at?: string | null;
+    billed_minutes?: number | null;
+    km_driven?: string | null;
+    work_summary?: string;
+    hours_amount?: string | null;
+    km_amount?: string | null;
+}
+
+export interface ChaperoneQuote {
+    country_code: string;
+    currency: string;
+    hourly_rate: string;
+    per_km_rate: string;
+    commission_percent: string;
+    hours: string;
+    is_full_day: boolean;
+    estimate: string;
+    hold_hours: string;
+    hold_travel_km: string;
+    hold_amount: string;
+    min_hours: string;
+    full_day_hours: string;
+    max_services_per_booking: number;
+    max_advance_days: number;
+    hold_buffer_hours: string;
+}
+
 export interface ServiceRequest {
     id: string;
     requester: string;
@@ -80,11 +121,10 @@ export interface ServiceRequest {
     created_at: string;
     updated_at: string;
     airport_pickup_details: AirportPickupDetails | null;
-    chaperone_details?: {
-        help_type: string[];
-        location?: string;
-        address?: string;
-    } | null;
+    chaperone_details?: ChaperoneDetails | null;
+    payment_status?: string;
+    platform_fee?: string | null;
+    provider_payout?: string | null;
     driver_details: DriverDetails | null;
     review: { id: string; rating: number; comment: string; created_at: string } | null;
 
@@ -207,14 +247,32 @@ export interface GeocodeAddressResponse {
 }
 
 export interface UpdateTripStatusPayload {
-    status: "en_route" | "arrived" | "picked_up" | "completed";
+    status: "en_route" | "arrived" | "picked_up" | "in_progress" | "completed";
     notes?: string;
+    // Chaperone finish: total km for the whole trip, and what was done.
+    km_driven?: string;
+    work_summary?: string;
 }
 
 export interface TripStatusResponse {
     service_id: string;
     status: string;
     message: string;
+    payment_status?: string;
+    platform_fee?: number;
+    provider_payout?: number;
+    payout_transferred?: boolean;
+    chaperone?: {
+        started_at: string | null;
+        finished_at: string | null;
+        billed_minutes: number | null;
+        km_driven: string | null;
+        hours_amount: string | null;
+        km_amount: string | null;
+        charged: string | null;
+        hold_amount: string | null;
+        capped_at_hold: boolean;
+    };
 }
 
 // ─── API Slice ────────────────────────────────────────────────────────────────
@@ -407,6 +465,14 @@ export const riderApiSlice = apiSlice.injectEndpoints({
         }),
 
         // GET /api/services/my-jobs/ — driver's own jobs (all statuses)
+        // GET /api/services/chaperone/quote/?hours=3 | ?full_day=1 — price before booking
+        getChaperoneQuote: builder.query<ChaperoneQuote, { hours?: string; fullDay?: boolean }>({
+            query: ({ hours, fullDay }) =>
+                fullDay
+                    ? "/services/chaperone/quote/?full_day=1"
+                    : `/services/chaperone/quote/?hours=${encodeURIComponent(hours ?? "")}`,
+        }),
+
         getMyProviderJobs: builder.query<ServiceRequest[], void>({
             query: () => "/services/my-jobs/",
             providesTags: ["Service"],
@@ -440,5 +506,6 @@ export const {
     useClaimServiceRequestMutation,
     useGetMyProviderProfilesQuery,
     useGetMyProviderJobsQuery,
+    useGetChaperoneQuoteQuery,
     useGetImmigrationOfficersQuery,
 } = riderApiSlice;

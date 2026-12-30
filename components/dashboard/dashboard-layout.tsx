@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { usePathname, useRouter } from "next/navigation";
 import { NavLink } from "@/components/reuseables/navLink";
 import { useAuth } from "@/components/contexts/auth-context";
-import { navigationItems, payoutsNavItem, categories } from "./dashboard-stats";
+import { navigationItems, payoutsNavItem, chaperoneJobsNavItem, categories } from "./dashboard-stats";
 import { useGetMyShopQuery } from "@/lib/api/productsApiSlice";
 import { useGetMyProviderProfilesQuery } from "@/lib/api/riderApiSlice";
 import { SidebarHeader } from "@/components/reuseables/sideHeader";
@@ -32,7 +32,14 @@ export default function DashboardShell({ children, onClose }: DashboardLayoutPro
   const canGetPaid =
     Boolean(myShop?.id) ||
     (Array.isArray(myProviderProfiles) && myProviderProfiles.length > 0);
-  const visibleNavItems = canGetPaid ? [...navigationItems, payoutsNavItem] : navigationItems;
+  // Chaperones get a link to their jobs (start, finish and earnings).
+  const isChaperone =
+    Array.isArray(myProviderProfiles) && myProviderProfiles.some((p) => p.service_type === "chaperone");
+  const visibleNavItems = [
+    ...navigationItems,
+    ...(isChaperone ? [chaperoneJobsNavItem] : []),
+    ...(canGetPaid ? [payoutsNavItem] : []),
+  ];
   const handleSidebarToggle = useCallback((isOpen: boolean) => { setSidebarOpen(isOpen); }, []);
 
   const handleLogout = async () => {
