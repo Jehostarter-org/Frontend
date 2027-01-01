@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { GoogleLogin } from '@react-oauth/google';
 import { setCredentials } from '@/lib/features/auth/authSlice';
 import { useGoogleLoginMutation } from '@/lib/api/authApiSlice';
+import { goAfterLogin } from '@/lib/auth/after-login';
 
 interface GoogleAuthButtonProps {
   redirectPath?: string;
@@ -51,9 +52,9 @@ export default function GoogleAuthButton({
 
       // New Google users need to accept the terms of service first
       if (result.created || !user.accepted_terms) {
-        setTimeout(() => router.push('/auth/accept-terms'), 500);
+        setTimeout(() => goAfterLogin(router, '/auth/accept-terms'), 500);
       } else {
-        setTimeout(() => router.push(redirectPath), 500);
+        setTimeout(() => goAfterLogin(router, redirectPath), 500);
       }
 
     } catch (err: any) {
