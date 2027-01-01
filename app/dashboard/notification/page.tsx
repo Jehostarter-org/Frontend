@@ -9,8 +9,12 @@ import {
   User, Inbox, Trash2, MoreVertical, Loader2,
   Plane, MapPin, Clock, Users, Briefcase, CheckCircle2,
   Car, AlertCircle, RotateCcw, ChevronRight, Shield, Headphones,
-  UserPlus, X,
+  UserPlus, X, Crown, Star, Store, CreditCard,
 } from "lucide-react";
+import {
+  CATEGORY_LABELS, CATEGORY_ORDER, WARNING_TYPES, categoryOf,
+  type NotificationCategory,
+} from "@/lib/notification-types";
 import DashboardShell from "@/components/dashboard/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/components/contexts/currencyContext";
@@ -59,22 +63,48 @@ interface FeedItem {
   };
 }
 
+function feedItemArea(item: FeedItem): NotificationCategory {
+  if (item.kind === "notification" && item.notification) return item.notification.category;
+  return item.ride?.serviceType === "chaperone" ? "chaperone" : "airport_pickup";
+}
+
 // ── Icon helpers ────────────────────────────────────────────────────────────
 
-function NotifIcon({ type }: { type: string }) {
+function NotifIcon({ type, category }: { type: string; category?: NotificationCategory }) {
+  const cls = "w-4 h-4";
+  if (WARNING_TYPES.has(type)) {
+    if (type === "payment_failed") return <CreditCard className={`${cls} text-red-500`} />;
+    return <AlertCircle className={`${cls} text-amber-500`} />;
+  }
   switch (type) {
-    case "comment":          return <MessageSquare className="w-4 h-4 text-blue-500" />;
-    case "like":             return <Heart className="w-4 h-4 text-rose-500" fill="currentColor" />;
-    case "shop_inquiry":     return <ShoppingCart className="w-4 h-4 text-emerald-500" />;
-    case "support_message":  return <Headphones className="w-4 h-4 text-teal-500" />;
-    case "community_join_request": return <UserPlus className="w-4 h-4 text-teal-500" />;
-    case "service_accepted":
-    case "service_updated":
-    case "service_completed":
-    case "service_cancelled": return <Bell className="w-4 h-4 text-amber-500" />;
-    default:                 return <User className="w-4 h-4 text-slate-400" />;
+    case "comment":                return <MessageSquare className={`${cls} text-blue-500`} />;
+    case "like":                   return <Heart className={`${cls} text-rose-500`} fill="currentColor" />;
+    case "support_message":        return <Headphones className={`${cls} text-teal-500`} />;
+    case "shop_inquiry":           return <Store className={`${cls} text-emerald-500`} />;
+    case "community_join_request": return <UserPlus className={`${cls} text-teal-500`} />;
+    case "review_received":        return <Star className={`${cls} text-amber-500`} fill="currentColor" />;
+    case "boost_approved":         return <Star className={`${cls} text-emerald-500`} />;
+  }
+  switch (category ?? categoryOf(type)) {
+    case "messages":       return <MessageSquare className={`${cls} text-teal-500`} />;
+    case "community":      return <Users className={`${cls} text-teal-500`} />;
+    case "chaperone":      return <Shield className={`${cls} text-purple-500`} />;
+    case "airport_pickup": return <Car className={`${cls} text-blue-500`} />;
+    case "marketplace":    return <ShoppingCart className={`${cls} text-emerald-500`} />;
+    case "membership":     return <Crown className={`${cls} text-amber-500`} />;
+    default:               return <Bell className={`${cls} text-slate-400`} />;
   }
 }
+
+const CATEGORY_CHIP: Record<NotificationCategory, string> = {
+  messages: "bg-teal-50 text-teal-700",
+  community: "bg-sky-50 text-sky-700",
+  chaperone: "bg-purple-50 text-purple-700",
+  airport_pickup: "bg-blue-50 text-blue-700",
+  marketplace: "bg-emerald-50 text-emerald-700",
+  membership: "bg-amber-50 text-amber-700",
+  account: "bg-slate-100 text-slate-600",
+};
 
 function timeAgo(dateStr: string) {
   try {
@@ -197,8 +227,9 @@ function resolveNotifLink(notification: GqlNotification): string | null {
   if (notificationType === "support_message") {
     return "/support";
   }
-  // Direct message → straight to the person's chat thread (backend link: /messages/<id>/)
-  if (notificationType === "direct_message") {
+  // Direct message or a question about a listing → straight to that chat
+  // thread (backend link: /messages/<id>/)
+  if (notificationType === "direct_message" || notificationType === "shop_inquiry") {
     const match = link.match(/\/(\d+)\/?$/);
     return match
       ? `/dashboard/community?tab=messages&conversation=${match[1]}`
@@ -212,14 +243,16 @@ function resolveNotifLink(notification: GqlNotification): string | null {
   ) {
     return "/dashboard/community";
   }
-  // Service/ride notifications → their page when the backend gives one,
-  // otherwise this activity page (requests can be accepted from here)
-  if (notificationType?.startsWith("service_")) {
+  // Chaperone, airport pickup and older service notifications → their page when
+  // the backend gives one, otherwise this activity page (requests can be
+  // accepted from here)
+  const category = categoryOf(notificationType, notification.category);
+  if (
+    notificationType?.startsWith("service_") ||
+    category === "chaperone" ||
+    category === "airport_pickup"
+  ) {
     return link.startsWith("/dashboard/") ? link : "/dashboard/notification";
-  }
-  // Shop inquiry → marketplace
-  if (notificationType === "shop_inquiry") {
-    return "/dashboard/product/marketplace";
   }
   // Default: use the link as-is, prefixed with /dashboard if needed
   if (link === "/dashboard" || link.startsWith("/dashboard/") || link.startsWith("/support")) return link;
@@ -269,16 +302,21 @@ function NotificationItem({
           )}
         </div>
         <div className="absolute -bottom-1 -right-1 p-1 bg-white rounded-full shadow-md ring-1 ring-slate-100">
-          <NotifIcon type={notification.notificationType} />
+          <NotifIcon type={notification.notificationType} category={notification.category} />
         </div>
       </div>
 
       {/* Content */}
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-start gap-2">
-          <p className={`text-sm leading-snug ${notification.isRead ? "text-slate-500" : "text-slate-900 font-bold"}`}>
-            {notification.title}
-          </p>
+          <div className="min-w-0">
+            <span className={`inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${CATEGORY_CHIP[notification.category]}`}>
+              {CATEGORY_LABELS[notification.category]}
+            </span>
+            <p className={`text-sm leading-snug break-words ${notification.isRead ? "text-slate-500" : "text-slate-900 font-bold"}`}>
+              {notification.title}
+            </p>
+          </div>
           <span className="text-[10px] font-black text-slate-300 whitespace-nowrap pt-0.5 uppercase tracking-tighter">
             {timeAgo(notification.createdAt)}
           </span>
@@ -654,6 +692,7 @@ export default function NotificationPage() {
   const { notifications, isLoading: loadingNotifs, isConnected, markAsRead, markAllAsRead } = useNotifications();
 
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [area, setArea] = useState<NotificationCategory | "all">("all");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
   const [localReadIds, setLocalReadIds] = useState<Set<string>>(() => new Set());
   const [dismissNotification] = useDismissNotificationMutation();
@@ -822,16 +861,24 @@ export default function NotificationPage() {
     const merged = [...notifItems, ...rideItems, ...myRideItems];
     merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-    // Apply filter
-    if (filter === "unread") {
-      return merged.filter((item) => {
-        if (item.kind === "notification") return !item.isRead;
-        return true; // rides are always "new"
-      });
-    }
+    // Apply filters
+    return merged.filter((item) => {
+      if (area !== "all" && feedItemArea(item) !== area) return false;
+      if (filter === "unread" && item.kind === "notification") return !item.isRead;
+      return true; // rides are always "new"
+    });
+  }, [visibleNotifications, allRides, myRideItems, filter, area]);
 
-    return merged;
-  }, [visibleNotifications, allRides, myRideItems, filter]);
+  // Areas that have something in them, so empty chips aren't shown.
+  const areasWithItems = useMemo(() => {
+    const seen = new Set<NotificationCategory>();
+    visibleNotifications.forEach((n) => seen.add(n.category));
+    if (allRides.length || myRideItems.length) {
+      [...allRides.map((r: any) => r.service_type), ...myRideItems.map((r: any) => r.ride?.serviceType)]
+        .forEach((t) => seen.add(t === "chaperone" ? "chaperone" : "airport_pickup"));
+    }
+    return CATEGORY_ORDER.filter((c) => seen.has(c));
+  }, [visibleNotifications, allRides, myRideItems]);
 
   const handleMarkRead = async (id: string) => {
     setLocalReadIds((prev) => new Set([...prev, id]));
@@ -985,6 +1032,27 @@ export default function NotificationPage() {
               </div>
             </div>
           </div>
+
+          {/* Area filter: only areas that have something in them */}
+          {areasWithItems.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 mb-4 -mx-1 px-1" role="tablist" aria-label="Filter by area">
+              {(["all", ...areasWithItems] as const).map((c) => (
+                <button
+                  key={c}
+                  role="tab"
+                  aria-selected={area === c}
+                  onClick={() => setArea(c)}
+                  className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    area === c
+                      ? "bg-slate-900 text-white"
+                      : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {c === "all" ? "Everything" : CATEGORY_LABELS[c]}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* List */}
           {isLoading ? (

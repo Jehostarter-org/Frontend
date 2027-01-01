@@ -7,6 +7,8 @@ import { apiSlice } from './apiSlice';
 export interface Notification {
   id:                string;
   notification_type: string;
+  // Area the notification belongs to (messages, chaperone, marketplace …)
+  category?:         string;
   title:             string;
   message:           string;
   is_read:           boolean;
