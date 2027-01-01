@@ -20,6 +20,7 @@ import {
   useMarkReadMutation,
   type Notification,
 } from "@/lib/api/notificationsApiSlice";
+import { useGetMessagingUnreadCountQuery } from "@/lib/api/messagesApiSlice";
 
 export interface GqlNotification {
   id: string;
@@ -59,13 +60,8 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
-const INBOX_TYPES = new Set([
-  "community_post",
-  "community_message",
-  "community_invite",
-  "mention",
-  "comment",
-]);
+// Notification types that announce a new private (or support) message.
+const DM_TYPES = new Set(["direct_message", "support_message"]);
 
 function toContextNotification(n: Notification): GqlNotification {
   return {
@@ -84,11 +80,14 @@ function toContextNotification(n: Notification): GqlNotification {
 function mergeById(items: GqlNotification[]) {
   const seen = new Set<string>();
   return items.filter((item) => {
-    if (seen.has(item.id)) return false;
+    if (!item.id || seen.has(item.id)) return false;
     seen.add(item.id);
     return true;
   });
 }
+
+const newestFirst = (a: GqlNotification, b: GqlNotification) =>
+  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user, token } = useAuth();
@@ -121,7 +120,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   );
 
   const notifications = useMemo(
-    () => mergeById([...liveNotifications, ...backendNotifications]),
+    // The server's copy wins once it has the notification, so a read made
+    // elsewhere (e.g. opening the chat) isn't hidden by the live copy.
+    () => mergeById([...backendNotifications, ...liveNotifications]).sort(newestFirst),
     [liveNotifications, backendNotifications],
   );
 
@@ -130,13 +131,19 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     [notifications],
   );
 
-  const inboxUnread = useMemo(
-    () =>
-      notifications.filter(
-        (n) => !n.isRead && INBOX_TYPES.has(n.notificationType),
-      ).length + localInboxUnread,
-    [notifications, localInboxUnread],
-  );
+  // Unread private messages, for the chat icon's badge.
+  const { data: dmUnreadData, refetch: refetchDmUnread } = useGetMessagingUnreadCountQuery(undefined, {
+    skip: !token,
+    pollingInterval: 60000,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
+  const inboxUnread = (dmUnreadData?.unread_count ?? 0) + localInboxUnread;
+  // Kept in a ref so the socket callback doesn't need to reconnect when it changes.
+  const refetchDmUnreadRef = useRef(refetchDmUnread);
+  React.useEffect(() => {
+    refetchDmUnreadRef.current = refetchDmUnread;
+  }, [refetchDmUnread]);
 
   const totalUnreadCount = backendUnread + communityUnread;
 
@@ -170,6 +177,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             createdAt: event.payload.created_at,
           };
           setLiveNotifications((prev) => mergeById([n, ...prev]));
+          if (DM_TYPES.has(n.notificationType)) refetchDmUnreadRef.current();
         }
       },
       () => setIsConnected(false),
