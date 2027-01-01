@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SafeImage } from "@/components/reuseables/SafeImage";
 
-export function ProductItemCard({ product, tool, item, babyKids, electronics, property, vehicles, fashion, furniture, books, onSelect, formatPrice }: any) {
+export function ProductItemCard({ product, tool, item, babyKids, electronics, property, vehicles, fashion, furniture, books, onSelect, formatPrice, footer }: any) {
   const data = product || tool || item || property || electronics || vehicles || furniture || fashion || babyKids || books;
   if (!data) {
     console.error("ProductItemCard: No data received. Check your prop names (product, item, or property).");
@@ -58,6 +58,7 @@ export function ProductItemCard({ product, tool, item, babyKids, electronics, pr
             <BadgeCheck size={14} className="text-blue-500 shrink-0" />
           )}
         </div>
+        {footer && <div onClick={(e) => e.stopPropagation()}>{footer}</div>}
       </CardContent>
     </Card>
   );

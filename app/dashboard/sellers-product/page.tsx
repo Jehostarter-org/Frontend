@@ -7,10 +7,12 @@ import DashboardShell from "@/components/dashboard/dashboard-layout";
 import { useGetMyShopQuery } from "@/lib/api/productsApiSlice";
 import { useGetMyProductsQuery } from "@/lib/api/productsApiSlice";
 import { ProductItemCard } from "@/components/reuseables/productItemCard";
+import { BoostDialog, formatBoostEnd } from "@/components/reuseables/boost-dialog";
+import { useEffect, useState } from "react";
 import { useCurrency } from "@/components/contexts/currencyContext";
 import {
   Store, Plus, Package, TrendingUp, Settings,
-  MapPin, Phone, Globe, ArrowRight, Sparkles, AlertTriangle,
+  MapPin, Phone, Globe, ArrowRight, Sparkles, AlertTriangle, Zap,
 } from "lucide-react";
 
 export default function SellersProductPage() {
@@ -22,12 +24,32 @@ export default function SellersProductPage() {
   } = useGetMyShopQuery(undefined);
   // Only a 404 means "no shop yet"; a timeout or server error must not offer to open a new shop.
   const noShop = shopFailed && (shopError as { status?: number } | undefined)?.status === 404;
-  const { data: myListings, isLoading: listingsLoading } = useGetMyProductsQuery(
+  const { data: myListings, isLoading: listingsLoading, refetch: refetchListings } = useGetMyProductsQuery(
     {},
     { skip: !shop }
   );
 
   const listings = Array.isArray(myListings) ? myListings : [];
+
+  const [boostTarget, setBoostTarget] = useState<{ id: string; title: string } | null>(null);
+  // Back from Stripe: ?boost_payment=success|cancelled
+  const [boostReturn, setBoostReturn] = useState<"success" | "cancelled" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const result = new URLSearchParams(window.location.search).get("boost_payment");
+    return result === "success" || result === "cancelled" ? result : null;
+  });
+  useEffect(() => {
+    // Drop ?boost_payment=… so a refresh doesn't show the message again.
+    if (new URLSearchParams(window.location.search).has("boost_payment")) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+  // The boost switches on when Stripe tells our server, a moment after the return; check a few times.
+  useEffect(() => {
+    if (boostReturn !== "success" || !shop) return;
+    const timers = [2000, 5000, 10000].map((ms) => setTimeout(() => refetchListings(), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [boostReturn, shop, refetchListings]);
 
   // ── Loading ───────────────────────────────────────────────────────────────
   if (shopLoading) {
@@ -203,6 +225,30 @@ export default function SellersProductPage() {
           </div>
         </div>
 
+        {boostReturn === "success" && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900 flex items-start justify-between gap-4">
+            <p>
+              <strong>Payment received.</strong> Your listing now shows above others for buyers nearby. The end date
+              appears on the listing below in a few seconds.
+            </p>
+            <button onClick={() => setBoostReturn(null)} className="text-amber-700 font-bold">✕</button>
+          </div>
+        )}
+        {boostReturn === "cancelled" && (
+          <div className="rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-700 flex items-start justify-between gap-4">
+            <p>Boost cancelled. You weren&apos;t charged.</p>
+            <button onClick={() => setBoostReturn(null)} className="text-gray-500 font-bold">✕</button>
+          </div>
+        )}
+        {boostTarget && (
+          <BoostDialog
+            listingId={boostTarget.id}
+            listingTitle={boostTarget.title}
+            open
+            onOpenChange={(o) => { if (!o) setBoostTarget(null); }}
+          />
+        )}
+
         {/* Stats row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
@@ -243,6 +289,24 @@ export default function SellersProductPage() {
                   product={product}
                   onSelect={() => {}}
                   formatPrice={formatPrice}
+                  footer={
+                    <div className="border-t pt-2 space-y-1">
+                      {product.is_boosted && product.boost_expires_at && (
+                        <p className="text-[11px] font-semibold text-amber-700">
+                          Boosted until {formatBoostEnd(product.boost_expires_at)}
+                        </p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setBoostTarget({ id: product.id, title: product.title })}
+                        className="w-full h-8 text-xs font-bold border-amber-200 text-amber-700 hover:bg-amber-50"
+                      >
+                        <Zap size={12} className="mr-1" />
+                        {product.is_boosted ? "Extend boost" : "Boost"}
+                      </Button>
+                    </div>
+                  }
                 />
               ))}
             </div>
