@@ -13,6 +13,7 @@ import { gqlFetch } from "@/lib/graphql/client";
 import { GET_MY_NOTIFICATIONS } from "@/lib/graphql/notifications";
 import { useEffect } from "react";
 import type { GqlNotification } from "@/components/contexts/notification-context";
+import { categoryOf } from "@/lib/notification-types";
 
 // Map notification type → colour + icon
 function alertStyle(type?: string): {
@@ -25,7 +26,15 @@ function alertStyle(type?: string): {
       icon:   <Bell className="w-4 h-4 text-teal-500 mt-0.5 shrink-0" />,
     };
   }
-  if (type.startsWith("service")) {
+  if (type === "payment_failed" || type === "order_rejected" || type.endsWith("_cancelled")) {
+    return {
+      border: "border-red-200",
+      bg:     "bg-red-50",
+      icon:   <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />,
+    };
+  }
+  const area = categoryOf(type);
+  if (type.startsWith("service") || area === "chaperone" || area === "airport_pickup" || area === "marketplace") {
     return {
       border: "border-blue-200",
       bg:     "bg-blue-50",
