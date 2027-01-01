@@ -17,6 +17,9 @@ export interface InstallmentItem {
 }
 
 export type OrderStatus =
+  | "proposed"
+  | "declined"
+  | "expired"
   | "pending"
   | "approved"
   | "rejected"
@@ -48,6 +51,7 @@ export interface OrderItem {
   fee_percent: string;
   status: OrderStatus;
   rejection_reason: string;
+  proposal_expires_at?: string | null;
   installments: InstallmentItem[];
   collected_at: string | null;
   cancelled_by: "" | "buyer" | "seller" | "missed_payment" | "admin";
@@ -131,6 +135,15 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["Order", "AdminOrder"],
     }),
 
+    respondToProposal: builder.mutation<OrderItem, { orderId: string; action: "accept" | "decline"; reason?: string }>({
+      query: ({ orderId, ...body }) => ({
+        url: `/shops/orders/${orderId}/respond/`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Order", "AdminOrder"],
+    }),
+
     confirmOrderCollection: builder.mutation<OrderItem, { orderId: string }>({
       query: ({ orderId }) => ({
         url: `/shops/orders/${orderId}/confirm-collection/`,
@@ -167,6 +180,7 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
 });
 
 export const {
+  useRespondToProposalMutation,
   useCreateOrderMutation,
   useAttachOrderPaymentMethodMutation,
   useGetMyOrdersQuery,

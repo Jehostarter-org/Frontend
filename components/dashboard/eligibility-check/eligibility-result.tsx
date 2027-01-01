@@ -72,7 +72,7 @@ export function EligibilityResult({ pathway, formData }: EligibilityResultProps)
     if (isLoading || !hasTriggered.current) return "processing";
     const status = pathway === "a" ? destData?.status : homeData?.status;
     if (status === "approved") return "approved";
-    if (status === "conditionally_approved") return "conditionally-approved";
+    if (status === "pending") return "in-review";
     if (status === "rejected") return "rejected";
     return "processing";
   }, [destData, homeData, pathway, isLoading]);
@@ -133,18 +133,18 @@ export function EligibilityResult({ pathway, formData }: EligibilityResultProps)
       containerClass: "bg-green-50 border-green-200 text-green-800",
       buttonText: "Go to Dashboard",
     },
-    "conditionally-approved": {
-      icon: <Clock className="h-16 w-16 text-blue-500 mx-auto" />,
-      title: "Pre-Approval Granted",
-      description: "Your home-country verification is successful. Once you arrive at your destination, we will finalize your membership.",
-      benefits: ["OTP Phone Verification", "Submit local payslips", "Final Visa validation"],
-      containerClass: "bg-blue-50 border-blue-200 text-blue-800",
-      buttonText: "View Pre-Approval Details",
+    "in-review": {
+      icon: <Clock className="h-16 w-16 text-amber-500 mx-auto" />,
+      title: "Documents Received",
+      description: "A Jehostarter reviewer will check your documents. You'll get a notification with the result; until then instalment plans can be proposed but not started.",
+      benefits: undefined as string[] | undefined,
+      containerClass: "bg-amber-50 border-amber-200 text-amber-900",
+      buttonText: "Return to Dashboard",
     },
     rejected: {
       icon: <XCircle className="h-16 w-16 text-red-500 mx-auto" />,
       title: "Action Required",
-      description: "We couldn't verify your eligibility with the current documents. Our team will review your application manually.",
+      description: "A reviewer couldn't approve your documents. Check the reason in your notifications and submit again.",
       benefits: ["Check document clarity", "Review income requirements", "Contact support"],
       containerClass: "bg-red-50 border-red-200 text-red-800",
       buttonText: "Return to Dashboard",

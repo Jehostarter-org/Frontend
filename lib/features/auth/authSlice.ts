@@ -35,6 +35,7 @@ interface User {
   acceptedTerms?: boolean;
   created_at: string;
   createdAt?: string;
+  is_kyc_reviewer?: boolean;
 }
 
 interface AuthState {

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { usePathname, useRouter } from "next/navigation";
 import { NavLink } from "@/components/reuseables/navLink";
 import { useAuth } from "@/components/contexts/auth-context";
-import { navigationItems, payoutsNavItem, chaperoneJobsNavItem, categories } from "./dashboard-stats";
+import { navigationItems, payoutsNavItem, chaperoneJobsNavItem, verificationNavItem, reviewsNavItem, categories } from "./dashboard-stats";
 import { useGetMyShopQuery } from "@/lib/api/productsApiSlice";
 import { useGetMyProviderProfilesQuery } from "@/lib/api/riderApiSlice";
 import { SidebarHeader } from "@/components/reuseables/sideHeader";
@@ -38,7 +38,8 @@ export default function DashboardShell({ children, onClose }: DashboardLayoutPro
   const visibleNavItems = [
     ...navigationItems,
     ...(isChaperone ? [chaperoneJobsNavItem] : []),
-    ...(canGetPaid ? [payoutsNavItem] : []),
+    ...(canGetPaid ? [payoutsNavItem, verificationNavItem] : []),
+    ...(user?.is_kyc_reviewer ? [reviewsNavItem] : []),
   ];
   const handleSidebarToggle = useCallback((isOpen: boolean) => { setSidebarOpen(isOpen); }, []);
 
