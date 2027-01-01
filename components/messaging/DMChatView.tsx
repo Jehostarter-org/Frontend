@@ -100,13 +100,21 @@ export function DMChatView({ conversation, onBack, onInfoClick }: DMChatViewProp
         .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
     // Mark messages as read when chat opens
+    // A chat can have no unread messages but still an unread "New message"
+    // notification; marking it read then also refreshes the bell.
+    const { notifications } = useNotifications();
+    const chatLink = `/messages/${conversation.id}/`;
+    const hasUnreadChatNotification = notifications.some(
+        (n) => !n.isRead && n.link === chatLink,
+    );
+
     useEffect(() => {
-        if (conversation.unread_count > 0) {
+        if (conversation.unread_count > 0 || hasUnreadChatNotification) {
             markRead(conversation.id).catch(console.error);
-            wsMarkAsRead();
+            if (conversation.unread_count > 0) wsMarkAsRead();
         }
         refetch();
-    }, [conversation.id, conversation.unread_count, markRead, wsMarkAsRead, refetch]);
+    }, [conversation.id, conversation.unread_count, hasUnreadChatNotification, markRead, wsMarkAsRead, refetch]);
 
     // Scroll to bottom on new messages
     useEffect(() => {
