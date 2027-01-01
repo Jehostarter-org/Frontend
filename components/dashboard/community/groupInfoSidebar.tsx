@@ -306,11 +306,13 @@ export function GroupInfoSidebar({
 
     try {
       const result = await sendEmailInvites({ communityId: group.id, emails }).unwrap();
-      toast.success(result.detail);
+      if (result.failed?.length || result.sent.length === 0) toast.warning(result.detail);
+      else toast.success(result.detail);
       setEmailInput("");
       setActiveModal(null);
-    } catch (err: any) {
-      toast.error("Failed to send invites.", { description: err?.data?.detail });
+    } catch (err: unknown) {
+      const detail = (err as { data?: { detail?: string } })?.data?.detail;
+      toast.error("Failed to send invites.", { description: detail });
     }
   };
 

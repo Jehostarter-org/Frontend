@@ -75,6 +75,7 @@ export interface InviteLink {
 
 export interface InviteEmailResult {
   sent: string[];
+  failed?: string[];
   skipped: string[];
   detail: string;
 }
