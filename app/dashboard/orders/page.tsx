@@ -11,13 +11,17 @@ import {
   unwrapList,
   useCancelOrderMutation,
   useConfirmOrderCollectionMutation,
+  useRespondToProposalMutation,
   useGetMyOrdersQuery,
   useGetShopOrdersQuery,
   type OrderItem,
 } from "@/lib/api/ordersApiSlice";
 
 const ORDER_STATUS: Record<string, { label: string; color: string }> = {
-  pending: { label: "Awaiting approval", color: "bg-amber-100 text-amber-700 border-amber-300" },
+  proposed: { label: "Waiting for the seller", color: "bg-amber-100 text-amber-700 border-amber-300" },
+  declined: { label: "Declined by the seller", color: "bg-gray-100 text-gray-600 border-gray-300" },
+  expired: { label: "Proposal expired", color: "bg-gray-100 text-gray-600 border-gray-300" },
+  pending: { label: "Checking the buyer", color: "bg-amber-100 text-amber-700 border-amber-300" },
   approved: { label: "Paying in instalments", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
   rejected: { label: "Rejected", color: "bg-red-100 text-red-700 border-red-300" },
   in_fulfillment: { label: "Paying in instalments", color: "bg-blue-100 text-blue-700 border-blue-300" },
@@ -49,12 +53,64 @@ function errorText(err: unknown, fallback: string): string {
   return data?.detail || fallback;
 }
 
+function ProposalBox({ order, seller }: { order: OrderItem; seller: boolean }) {
+  const [respond, { isLoading }] = useRespondToProposalMutation();
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
+  const until = order.proposal_expires_at
+    ? new Date(order.proposal_expires_at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })
+    : null;
+
+  if (!seller) {
+    return (
+      <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+        Sent to the seller{until ? `, who has until ${until} to answer` : ""}. Nothing is charged yet.
+      </p>
+    );
+  }
+  const answer = async (action: "accept" | "decline") => {
+    try {
+      await respond({ orderId: order.id, action, reason: reason.trim() || undefined }).unwrap();
+      toast.success(action === "accept" ? "Accepted. We'll check the buyer next." : "Proposal declined.");
+    } catch (err) {
+      toast.error(errorText(err, "That didn't work. Please try again."));
+    }
+  };
+  return (
+    <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+      <p>
+        <strong>{order.buyer_username}</strong> proposes to pay in {order.plan || "monthly"} instalments.
+        {until ? ` Answer by ${until}.` : ""} Nothing is charged until you accept and we&apos;ve checked the buyer.
+      </p>
+      {declining && (
+        <input className="w-full rounded-md border border-amber-200 bg-white px-2 py-1.5 text-sm" value={reason}
+               onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional), e.g. already sold" />
+      )}
+      <div className="flex flex-wrap gap-2">
+        {declining ? (
+          <>
+            <Button size="sm" variant="ghost" onClick={() => setDeclining(false)}>Back</Button>
+            <Button size="sm" variant="destructive" disabled={isLoading} onClick={() => answer("decline")}>Decline</Button>
+          </>
+        ) : (
+          <>
+            <Button size="sm" className="bg-[#2C4E5B] hover:bg-[#23404a] text-white" disabled={isLoading} onClick={() => answer("accept")}>
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />} Accept
+            </Button>
+            <Button size="sm" variant="outline" disabled={isLoading} onClick={() => setDeclining(true)}>Decline…</Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
   const { formatPrice } = useCurrency();
   const money = (v: string | number) => formatPrice(typeof v === "string" ? parseFloat(v) : v, order.currency);
   const cfg = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending;
   const paid = order.installments.filter((i) => i.status === "paid").length;
-  const ended = ["cancelled", "refund_pending", "refunded", "rejected"].includes(order.status);
+  const ended = ["cancelled", "refund_pending", "refunded", "rejected", "declined", "expired"].includes(order.status);
   const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
   const [confirmCollection, { isLoading: confirming }] = useConfirmOrderCollectionMutation();
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -115,7 +171,18 @@ function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
         </p>
       )}
 
-      {order.status === "rejected" && order.rejection_reason && (
+      {order.status === "proposed" && (
+        <ProposalBox order={order} seller={seller} />
+      )}
+      {order.status === "pending" && (
+        <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+          {seller
+            ? "You accepted. We're checking the buyer's documents; you'll be told when the first payment is taken."
+            : "The seller accepted. We're checking your documents. Nothing is charged until that's done."}
+        </p>
+      )}
+
+      {(order.status === "rejected" || order.status === "declined") && order.rejection_reason && (
         <p className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
           Reason: {order.rejection_reason}
         </p>
@@ -197,7 +264,8 @@ function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
         </div>
       )}
 
-      {preview && (
+      {/* While a proposal waits, the seller answers with Decline instead of cancelling. */}
+      {preview && !(seller && order.status === "proposed") && (
         <div className="border-t pt-3">
           {!confirmingCancel ? (
             <Button

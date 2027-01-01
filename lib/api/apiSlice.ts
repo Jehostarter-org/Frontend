@@ -56,6 +56,7 @@ export const apiSlice = createApi({
 
   tagTypes: [
     'User',
+    'Verification',
     'Notification',
     'Shop',
     'Listing',

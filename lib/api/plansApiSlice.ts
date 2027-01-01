@@ -218,7 +218,6 @@ export interface EligibilityAdminStats {
   pending: number;
   processing: number;
   approved: number;
-  conditionally_approved: number;
   rejected: number;
   by_pathway: {
     destination: number;
