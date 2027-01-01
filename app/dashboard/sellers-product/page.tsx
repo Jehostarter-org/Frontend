@@ -17,7 +17,11 @@ export default function SellersProductPage() {
   const router = useRouter();
   const { formatPrice } = useCurrency();
 
-  const { data: shop, isLoading: shopLoading, isError: noShop } = useGetMyShopQuery(undefined);
+  const {
+    data: shop, isLoading: shopLoading, isError: shopFailed, error: shopError, refetch: retryShop,
+  } = useGetMyShopQuery(undefined);
+  // Only a 404 means "no shop yet"; a timeout or server error must not offer to open a new shop.
+  const noShop = shopFailed && (shopError as { status?: number } | undefined)?.status === 404;
   const { data: myListings, isLoading: listingsLoading } = useGetMyProductsQuery(
     {},
     { skip: !shop }
@@ -32,7 +36,25 @@ export default function SellersProductPage() {
         <div className="min-h-screen bg-gray-50 flex items-center justify-center">
           <div className="space-y-4 text-center">
             <div className="w-16 h-16 rounded-2xl bg-teal-100 animate-pulse mx-auto" />
-            <div className="h-4 w-40 bg-gray-200 animate-pulse rounded mx-auto" />
+            <p className="text-sm font-medium text-gray-500">Loading your shop…</p>
+          </div>
+        </div>
+      </DashboardShell>
+    );
+  }
+
+  // ── Couldn't reach the server — offer a retry instead of "Open Your Shop" ──
+  if (shopFailed && !noShop) {
+    return (
+      <DashboardShell>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+          <div className="max-w-sm w-full rounded-2xl bg-white p-8 text-center shadow-lg space-y-4">
+            <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
+            <h1 className="text-lg font-bold text-gray-900">We couldn&apos;t load your shop</h1>
+            <p className="text-sm text-gray-500">Check your connection and try again.</p>
+            <Button onClick={() => retryShop()} className="bg-teal-600 hover:bg-teal-700">
+              Try again
+            </Button>
           </div>
         </div>
       </DashboardShell>
