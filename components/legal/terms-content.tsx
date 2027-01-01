@@ -5,12 +5,12 @@ export function TermsContent() {
         <h2 className="text-xl font-black text-gray-900 tracking-tight">
           JEHOSTARTER PLATFORM TERMS OF USE
         </h2>
-        <p className="text-sm text-gray-500 mt-1">Effective Date: 1/08/2026</p>
+        <p className="text-sm text-gray-500 mt-1">Effective Date: 1 January 2027</p>
         <p className="mt-3">
           Welcome to Jehostarter. By creating an account, subscribing to
-          membership, purchasing products, using instalment services, operating
-          a shop, or participating in our community, you agree to these Terms of
-          Use.
+          membership, buying or selling in the marketplace, using instalment
+          services, booking or offering chaperone services, operating a shop, or
+          participating in our community, you agree to these Terms of Use.
         </p>
       </div>
 
@@ -26,8 +26,8 @@ export function TermsContent() {
             business using Jehostarter.
           </li>
           <li>
-            <span className="font-semibold">Member:</span> A user subscribed to
-            Jehostarter Gold Membership.
+            <span className="font-semibold">Gold Member:</span> A user with an
+            active Jehostarter Gold Membership.
           </li>
           <li>
             <span className="font-semibold">Seller:</span> A business or
@@ -62,19 +62,15 @@ export function TermsContent() {
 
       <section>
         <h3 className="font-bold text-gray-900">3. Identity Verification</h3>
-        <p>Jehostarter may request:</p>
+        <p>Chaperones, drivers and sellers must verify their identity before they can take jobs or before their shop goes live. This includes:</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Government-issued ID</li>
-          <li>Visa information</li>
-          <li>Employment details</li>
-          <li>Payslips</li>
-          <li>Bank statements</li>
-          <li>Address verification</li>
+          <li>A photo ID (passport, driver&apos;s licence or national ID card) and a selfie holding it.</li>
+          <li>For chaperones: a police check from the last 12 months and proof of the right to work in the country, plus a driver&apos;s licence if offering transport.</li>
+          <li>For drivers: licence and vehicle details and photos.</li>
         </ul>
-        <p>
-          Failure to provide requested information may result in denial of
-          services.
-        </p>
+        <p>To buy on instalments, buyers may be asked for visa, employment, payslip, bank statement and address details.</p>
+        <p>Every application is checked by a Jehostarter reviewer (customer support). Nothing is approved automatically. Other users only see a &quot;Verified&quot; badge, never your documents or ID numbers. If you change your name, ID number or ID photo after approval, you will need to be checked again.</p>
+        <p>Existing chaperones and sellers are given 14 days to verify. After that, their services or shop are paused until they are approved. Failure to provide requested information may result in denial of services.</p>
       </section>
 
       <section>
@@ -106,53 +102,47 @@ export function TermsContent() {
         <h2 className="text-lg font-black text-gray-900 tracking-tight">
           JEHOSTARTER GOLD MEMBERSHIP AGREEMENT
         </h2>
-        <h3 className="font-bold text-gray-900 mt-3">1. Membership Fee</h3>
-        <p>Gold Membership costs:</p>
+        <h3 className="font-bold text-gray-900 mt-3">1. What Gold Gives You</h3>
+        <p>Free accounts can see services, shops and people in the country they live in now. Gold membership also gives access to services in the country you are moving to (your destination country), so you can arrange help such as chaperones and airport pickups before you arrive.</p>
+        <h3 className="font-bold text-gray-900 mt-4">2. Who Can Buy Gold</h3>
         <ul className="list-disc pl-5 space-y-1">
-          <li>USD $25 per month (or as displayed on the platform).</li>
+          <li>Gold is for people who have not yet arrived in their destination country.</li>
+          <li>Once you live in your destination country, you can use its services with a free account, so Gold is no longer offered.</li>
+          <li>Gold currently covers the destination country on your profile. More countries may be added later.</li>
         </ul>
-        <p>Membership fees are payable in advance.</p>
-
-        <h3 className="font-bold text-gray-900 mt-4">2. Membership Benefits</h3>
-        <p>Gold Members may receive access to:</p>
+        <h3 className="font-bold text-gray-900 mt-4">3. Price and Period</h3>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Marketplace services</li>
-          <li>Community features</li>
-          <li>Instalment purchase eligibility</li>
-          <li>Business directory</li>
-          <li>Promotions</li>
-          <li>Migration support services</li>
+          <li>The Gold price is set per country and shown before you pay.</li>
+          <li>Each payment gives Gold for the period shown at checkout (currently 30 days), paid in advance.</li>
+          <li>Gold does not renew automatically. We remind you before it ends, and you can renew from the Membership page.</li>
         </ul>
-        <p>Membership benefits may change over time.</p>
+        <h3 className="font-bold text-gray-900 mt-4">4. Ending Gold</h3>
+        <p>Gold stays active until the end of the period you paid for and then returns to a free account. Fees already paid are non-refundable except where required by law.</p>
+      </section>
 
-        <h3 className="font-bold text-gray-900 mt-4">3. Auto-Renewal</h3>
-        <p>
-          Membership automatically renews unless cancelled before the next
-          billing cycle.
-        </p>
-
-        <h3 className="font-bold text-gray-900 mt-4">4. Cancellation</h3>
-        <p>Members may cancel at any time.</p>
-        <p>
-          Previously paid membership fees are non-refundable except where
-          required by law.
-        </p>
+      <section>
+        <h2 className="text-lg font-black text-gray-900 tracking-tight">
+          BOOSTS
+        </h2>
+        <p>Sellers can pay to boost a listing so it appears higher in the marketplace for the period shown at checkout. Boost fees are paid in the app and are non-refundable once the boost has started, except where required by law.</p>
       </section>
 
       <section>
         <h2 className="text-lg font-black text-gray-900 tracking-tight">
           JEHOSTARTER MARKETPLACE TERMS
         </h2>
-        <h3 className="font-bold text-gray-900 mt-3">1. Seller Obligations</h3>
+        <h3 className="font-bold text-gray-900 mt-3">1. Open Marketplace</h3>
+        <p>The Jehostarter marketplace is an open market. Buyers and sellers deal with each other directly, and full-price sales are arranged and paid between them outside the app. Jehostarter is not a party to those sales and does not hold or handle the money. Jehostarter is only involved in payments for instalment purchases (see below).</p>
+        <h3 className="font-bold text-gray-900 mt-4">2. Seller Obligations</h3>
         <p>Sellers must:</p>
         <ul className="list-disc pl-5 space-y-1">
+          <li>Verify their identity before their shop goes live.</li>
           <li>Sell legal products.</li>
           <li>Provide accurate descriptions.</li>
           <li>Deliver products as advertised.</li>
           <li>Comply with applicable laws.</li>
         </ul>
-
-        <h3 className="font-bold text-gray-900 mt-4">2. Prohibited Products</h3>
+        <h3 className="font-bold text-gray-900 mt-4">3. Prohibited Products</h3>
         <p>Not permitted:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Illegal products</li>
@@ -161,11 +151,10 @@ export function TermsContent() {
           <li>Drugs</li>
           <li>Adult content</li>
         </ul>
-
-        <h3 className="font-bold text-gray-900 mt-4">3. Buyer Responsibilities</h3>
+        <h3 className="font-bold text-gray-900 mt-4">4. Buyer Responsibilities</h3>
         <p>Buyers agree:</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>To pay for purchased items.</li>
+          <li>To pay for items they agree to buy.</li>
           <li>To provide accurate information.</li>
           <li>To comply with instalment agreements.</li>
         </ul>
@@ -175,93 +164,32 @@ export function TermsContent() {
         <h2 className="text-lg font-black text-gray-900 tracking-tight">
           JEHOSTARTER INSTALMENT PURCHASE AGREEMENT
         </h2>
-        <h3 className="font-bold text-gray-900 mt-3">1. Eligibility</h3>
-        <p>To qualify, users may be required to provide:</p>
+        <h3 className="font-bold text-gray-900 mt-3">1. How It Works</h3>
         <ul className="list-disc pl-5 space-y-1">
-          <li>
-            Valid visa (minimum remaining period as required by Jehostarter)
-          </li>
-          <li>Employment evidence</li>
-          <li>Payslips</li>
-          <li>Bank statements</li>
-          <li>Identification documents</li>
+          <li>The buyer proposes an instalment plan for a listing: 4 weekly payments or 3 monthly payments.</li>
+          <li>The seller has 1 day to accept or decline. If they do not answer, the proposal expires.</li>
+          <li>A Jehostarter reviewer checks the buyer&apos;s eligibility. Only approved buyers can buy on instalments.</li>
+          <li>After approval, the first payment is taken from the card the buyer saved, and the rest are taken automatically on their due dates.</li>
         </ul>
-        <p>Approval is at Jehostarter&apos;s discretion.</p>
-
-        <h3 className="font-bold text-gray-900 mt-4">2. Payment Authority</h3>
-        <p>
-          Users authorise Jehostarter to debit instalments from a nominated
-          account or approved payment method.
-        </p>
-
-        <h3 className="font-bold text-gray-900 mt-4">3. Direct Debit Authority</h3>
-        <p>By accepting these terms, users:</p>
+        <h3 className="font-bold text-gray-900 mt-4">2. Eligibility</h3>
+        <p>Buyers may be asked for a valid visa, employment evidence, payslips, bank statements and identification documents. Approval is at Jehostarter&apos;s discretion.</p>
+        <h3 className="font-bold text-gray-900 mt-4">3. Payment Authority</h3>
+        <p>By accepting an instalment plan, the buyer authorises Jehostarter, through its payment provider Stripe, to charge the saved card for each instalment on its due date, and confirms that funds will be available. Buyers must keep their card details up to date.</p>
+        <h3 className="font-bold text-gray-900 mt-4">4. Fees</h3>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Authorise recurring debits.</li>
-          <li>Confirm sufficient funds are available.</li>
-          <li>Agree to update bank details when necessary.</li>
+          <li>Sellers pay a fee on each instalment, taken from their share: currently 2% for weekly plans and 5% for monthly plans.</li>
+          <li>Buyers pay no fee for the plan itself. Any cancellation fee is shown before the buyer confirms the plan.</li>
         </ul>
-        <p>Failed payments may attract fees where permitted by law.</p>
-
-        <h3 className="font-bold text-gray-900 mt-4">4. Ownership of Goods</h3>
-        <p>
-          Ownership of goods remains with the seller or financier until all
-          instalments have been paid in full, unless otherwise required by law.
-        </p>
-
-        <h3 className="font-bold text-gray-900 mt-4">5. Default</h3>
-        <p>A user may be considered in default if:</p>
+        <h3 className="font-bold text-gray-900 mt-4">5. Collecting the Item</h3>
+        <p>The item stays with the seller until every instalment has been paid, like a lay-by. The buyer then collects it from the seller. Ownership passes to the buyer once the final instalment is paid.</p>
+        <h3 className="font-bold text-gray-900 mt-4">6. Missed Payments and Cancellation</h3>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Payments are missed.</li>
-          <li>False information is provided.</li>
-          <li>Contact is lost.</li>
+          <li>If a payment fails, it is retried for up to 3 days. If it still fails, the order is cancelled.</li>
+          <li>If the buyer cancels or the order is cancelled for missed payments, the buyer is refunded what they paid, minus any cancellation fee shown when the plan was confirmed.</li>
+          <li>Because sellers are paid as each instalment is collected, a seller must repay their share of any refund. If the repayment is not made within 7 days, the seller&apos;s shop is put on hold until it is repaid.</li>
         </ul>
-        <p>Jehostarter may:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Suspend the account.</li>
-          <li>Restrict services.</li>
-          <li>Engage licensed debt collection agencies.</li>
-          <li>Commence legal proceedings where permitted by law.</li>
-        </ul>
-
-        <h3 className="font-bold text-gray-900 mt-4">6. Secured Goods</h3>
-        <p>For vehicles and certain financed goods:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Goods may be subject to security interests.</li>
-          <li>Repossession rights may apply where lawful.</li>
-          <li>Notice periods required by law will be followed.</li>
-        </ul>
-
-        <h3 className="font-bold text-gray-900 mt-4">7. Sale of Recovered Goods</h3>
-        <p>If goods are lawfully repossessed:</p>
-        <p>Sale proceeds may be used to recover:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Outstanding instalments</li>
-          <li>Recovery costs</li>
-          <li>Storage costs</li>
-          <li>Legal costs where recoverable</li>
-        </ul>
-        <p>
-          Any remaining surplus or shortfall will be handled according to
-          applicable laws.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="text-lg font-black text-gray-900 tracking-tight">
-          DIRECT DEBIT TERMS
-        </h2>
-        <p className="mt-3">Users authorise Jehostarter to:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Debit nominated accounts.</li>
-          <li>Adjust payment dates where necessary.</li>
-          <li>Notify users of changes.</li>
-        </ul>
-        <p>Users must:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Maintain sufficient funds.</li>
-          <li>Inform Jehostarter of account changes.</li>
-        </ul>
+        <h3 className="font-bold text-gray-900 mt-4">7. Default</h3>
+        <p>If a buyer provides false information or does not pay, Jehostarter may suspend the account, restrict services and, where permitted by law, use licensed debt collection agencies or legal proceedings.</p>
       </section>
 
       <section>
@@ -285,51 +213,25 @@ export function TermsContent() {
 
       <section>
         <h2 className="text-lg font-black text-gray-900 tracking-tight">
-          PRIVACY POLICY (SUMMARY)
+          PRIVACY
         </h2>
-        <p className="mt-3">Jehostarter collects:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Name</li>
-          <li>Address</li>
-          <li>Phone number</li>
-          <li>Email</li>
-          <li>Identification documents</li>
-          <li>Payment details</li>
-          <li>Visa information</li>
-        </ul>
-        <p>Information is used for:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Account management</li>
-          <li>Fraud prevention</li>
-          <li>Instalment assessment</li>
-          <li>Customer support</li>
-        </ul>
-        <p>Information may be shared with:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Payment providers</li>
-          <li>Verification providers</li>
-          <li>Debt recovery agencies where lawful</li>
-        </ul>
+        <p className="mt-3">
+          How we collect, use, share and protect personal information is set out in the{" "}
+          <a href="/privacy" className="text-teal-700 underline">Jehostarter Privacy Policy</a>, which forms part of these terms.
+        </p>
       </section>
 
       <section>
         <h2 className="text-lg font-black text-gray-900 tracking-tight">
           REFUNDS POLICY
         </h2>
-        <ul className="list-disc pl-5 space-y-1 mt-3">
-          <li>
-            <span className="font-semibold">Membership fees:</span> Non-refundable
-            except where required by law.
-          </li>
-          <li>
-            <span className="font-semibold">Marketplace purchases:</span> Subject
-            to seller terms and consumer laws.
-          </li>
-          <li>
-            <span className="font-semibold">Instalment purchases:</span> Refunds
-            may be limited where goods have been delivered or used.
-          </li>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><span className="font-semibold">Gold membership and boosts:</span> non-refundable once started, except where required by law.</li>
+          <li><span className="font-semibold">Full-price marketplace sales:</span> arranged between buyer and seller, subject to the seller&apos;s terms and consumer law.</li>
+          <li><span className="font-semibold">Instalment purchases:</span> see the Instalment Purchase Agreement above.</li>
+          <li><span className="font-semibold">Chaperone services:</span> see the Chaprone Customer Terms.</li>
         </ul>
+        <p>Nothing in these terms limits your rights under the Australian Consumer Law or other consumer laws that apply to you.</p>
       </section>
 
       <section>

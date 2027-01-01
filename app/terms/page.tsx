@@ -27,7 +27,7 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="text-sm text-gray-500 mt-1 mb-8">
-            Effective Date: 1/08/2026
+            Effective Date: 1 January 2027
           </p>
           <div className="space-y-6">
             <TermsContent />
