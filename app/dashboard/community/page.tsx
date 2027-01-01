@@ -6,7 +6,7 @@ import { SafeImage } from "@/components/reuseables/SafeImage";
 import { CommunityAvatar } from "@/components/reuseables/CommunityAvatar";
 import MessageContent from "@/components/reuseables/MessageContent";
 import type { CommunityItem } from "@/components/types/community";
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import DashboardShell from "@/components/dashboard/dashboard-layout";
 import {
@@ -49,6 +49,7 @@ import {
   useGetCommunityQuery,
   useJoinCommunityMutation,
   useGetCommunityMessagesQuery,
+  useLazyGetOlderCommunityMessagesQuery,
   useSendCommunityMessageMutation,
   useToggleReactionMutation,
   type CommunityMessage,
@@ -120,6 +121,32 @@ function getCurrentUserId(): string | null {
 
 // ── WebSocket hook ────────────────────────────────────────────────────────────
 
+// Messages per page from the chat history API (backend PAGE_SIZE).
+const MESSAGE_PAGE_SIZE = 50;
+
+// Day separators in the chat, like WhatsApp: Today, Yesterday, a weekday
+// for the last week, otherwise the date (with the year if it isn't this year).
+function messageDayKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function messageDayLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  if (daysAgo === 0) return "Today";
+  if (daysAgo === 1) return "Yesterday";
+  if (daysAgo > 1 && daysAgo < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
+  return d.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "long",
+    ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+  });
+}
+
 function useCommunityChat(
   communityId: string | null,
   callbacks?: {
@@ -147,9 +174,15 @@ function useCommunityChat(
     { skip: !communityId, pollingInterval: 15000 },
   );
 
+  // "Load older messages": the server sends 50 at a time.
+  const [hasOlder, setHasOlder] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const [fetchOlder] = useLazyGetOlderCommunityMessagesQuery();
+
   const seededRef = useRef(false);
   useEffect(() => {
     if (history.length > 0) {
+      if (!seededRef.current) setHasOlder(history.length >= MESSAGE_PAGE_SIZE);
       seededRef.current = true;
       setLiveMessages((prev) => {
         const seen = new Set(prev.map((m) => m.id));
@@ -165,6 +198,7 @@ function useCommunityChat(
   useEffect(() => {
     seededRef.current = false;
     retryRef.current = 0;
+    setHasOlder(false);
     setLiveMessages([]);
     setOnlineUsers(new Set());
   }, [communityId]);
@@ -341,8 +375,33 @@ function useCommunityChat(
     );
   }, []);
 
+  const loadOlder = useCallback(async (beforeId: string) => {
+    if (!communityId) return;
+    setIsLoadingOlder(true);
+    try {
+      const older = await fetchOlder({ communityId, before: beforeId }).unwrap();
+      setHasOlder(older.length >= MESSAGE_PAGE_SIZE);
+      if (older.length > 0) {
+        setLiveMessages((prev) => {
+          const seen = new Set(prev.map((m) => m.id));
+          const merged = [...older.filter((m) => !seen.has(m.id)), ...prev];
+          return merged.sort(
+            (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+          );
+        });
+      }
+    } catch {
+      toast.error("Couldn't load older messages. Please try again.");
+    } finally {
+      setIsLoadingOlder(false);
+    }
+  }, [communityId, fetchOlder]);
+
   return {
     messages: liveMessages,
+    hasOlder,
+    isLoadingOlder,
+    loadOlder,
     isConnected,
     isLoadingHistory,
     typingUsers,
@@ -661,6 +720,9 @@ export default function CommunityPage() {
 
   const {
     messages,
+    hasOlder,
+    isLoadingOlder,
+    loadOlder,
     isConnected,
     isLoadingHistory,
     typingUsers,
@@ -763,14 +825,56 @@ export default function CommunityPage() {
     return communities.filter((item) => item.title.toLowerCase().includes(q));
   }, [communities, searchQuery]);
 
-  useEffect(() => {
-    if (messages.length > 0) {
+  // Scroll to the bottom when a new message arrives, but not when older
+  // messages are added at the top (keep the reader where they were) or when
+  // the 15-second refresh or a reaction changes nothing at the bottom.
+  const lastMessageIdRef = useRef<string | null>(null);
+  const keepScrollRef = useRef<{ height: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const lastId = messages.length > 0 ? String(messages[messages.length - 1].id) : null;
+    if (keepScrollRef.current && el) {
+      const { height, top } = keepScrollRef.current;
+      el.scrollTop = el.scrollHeight - height + top;
+      keepScrollRef.current = null;
+      lastMessageIdRef.current = lastId;
+      return;
+    }
+    if (lastId && lastId !== lastMessageIdRef.current) {
+      lastMessageIdRef.current = lastId;
       setTimeout(
         () => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),
         50,
       );
     }
   }, [messages]);
+
+  const loadingOlderRef = useRef(false);
+  const handleLoadOlder = useCallback(async () => {
+    if (messages.length === 0 || loadingOlderRef.current) return;
+    loadingOlderRef.current = true;
+    const el = scrollRef.current;
+    if (el) keepScrollRef.current = { height: el.scrollHeight, top: el.scrollTop };
+    try {
+      await loadOlder(String(messages[0].id));
+    } finally {
+      loadingOlderRef.current = false;
+    }
+  }, [messages, loadOlder]);
+
+  // WhatsApp-style: fetch the next 50 older messages only when the reader
+  // scrolls up near the top, so nothing extra is downloaded otherwise.
+  // Only upward scrolling counts, so the automatic scroll to the newest
+  // message when a chat opens never triggers a load.
+  const lastScrollTopRef = useRef(0);
+  const handleChatScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const top = el.scrollTop;
+    const scrollingUp = top < lastScrollTopRef.current;
+    lastScrollTopRef.current = top;
+    if (scrollingUp && top < 150 && hasOlder && !isLoadingOlder) handleLoadOlder();
+  }, [hasOlder, isLoadingOlder, handleLoadOlder]);
 
   const readTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>[]>>({});
   const processedReadIdsRef = useRef<Set<string>>(new Set());
@@ -1112,7 +1216,7 @@ export default function CommunityPage() {
                 {/* Messages Panel */}
                 <div className="flex-1 relative overflow-hidden flex flex-col justify-end">
                   <DoodleWallpaper />
-                  <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 md:p-6 space-y-2 relative z-10 custom-scrollbar select-text">
+                  <div ref={scrollRef} onScroll={handleChatScroll} className="flex-1 overflow-y-auto p-4 md:p-6 space-y-2 relative z-10 custom-scrollbar select-text">
                     {isLoadingHistory ? (
                       <div className="flex items-center justify-center h-full">
                         <div className="bg-white/90 px-6 py-3 rounded-xl shadow-md flex items-center gap-3">
@@ -1128,21 +1232,45 @@ export default function CommunityPage() {
                       </div>
                     ) : (
                       <div className="flex flex-col space-y-1.5">
-                        <div className="flex justify-center my-3 select-none">
-                          <span className="bg-white text-[11px] font-medium text-slate-500 px-3 py-1 rounded-md shadow-sm border border-slate-100 uppercase tracking-wider">TODAY</span>
-                        </div>
+                        {/* Older messages load on their own, 50 at a time, when
+                            you scroll near the top (see handleChatScroll). */}
+                        {hasOlder && (
+                          <div className="flex justify-center my-2 select-none min-h-7">
+                            {isLoadingOlder ? (
+                              <span className="bg-white text-xs font-medium text-slate-500 px-3 py-1 rounded-full shadow-sm border border-slate-100 flex items-center gap-2">
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading older messages…
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={handleLoadOlder}
+                                className="text-xs font-medium text-blue-600 px-3 py-1 rounded-full hover:bg-white/80"
+                              >
+                                Load older messages
+                              </button>
+                            )}
+                          </div>
+                        )}
 
                         {messages.map((msg, index) => {
                           const currentUserId = currentUserIdRef.current;
                           const isMe = currentUserId !== null && currentUserId !== "" && String(msg.sender) === String(currentUserId);
                           const prevMsg = index > 0 ? messages[index - 1] : null;
-                          const isConsecutive = prevMsg !== null && String(prevMsg.sender) === String(msg.sender);
+                          const isNewDay = prevMsg === null || messageDayKey(prevMsg.created_at) !== messageDayKey(msg.created_at);
+                          const isConsecutive = !isNewDay && prevMsg !== null && String(prevMsg.sender) === String(msg.sender);
                           const readState = messageReadStates[msg.id] || "sent";
                           const canDelete = isMe || isCurrentUserAdmin;
 
                           return (
+                            <React.Fragment key={msg.id}>
+                            {isNewDay && (
+                              <div className="flex justify-center my-3 select-none">
+                                <span className="bg-white text-[11px] font-medium text-slate-500 px-3 py-1 rounded-md shadow-sm border border-slate-100 uppercase tracking-wider">
+                                  {messageDayLabel(msg.created_at)}
+                                </span>
+                              </div>
+                            )}
                             <div
-                              key={msg.id}
                               className={`flex w-full mb-0.5 ${isMe ? "justify-end" : "justify-start"} ${isConsecutive ? "mt-0.5" : "mt-2.5"} group/msg`}
                               onContextMenu={(e) => handleMessageContextMenu(e, msg.id)}
                             >
@@ -1264,6 +1392,7 @@ export default function CommunityPage() {
                                 </div>
                               </div>
                             </div>
+                            </React.Fragment>
                           );
                         })}
                       </div>

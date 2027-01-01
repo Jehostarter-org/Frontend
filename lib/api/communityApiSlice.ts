@@ -267,6 +267,18 @@ export const communityApiSlice = apiSlice.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: 'CommunityMessages' as const, id }],
     }),
 
+    // "Load older messages": the page of messages just before `before`.
+    getOlderCommunityMessages: builder.query<
+      CommunityMessage[],
+      { communityId: string; before: string }
+    >({
+      query: ({ communityId, before }) =>
+        `/community/${communityId}/messages/?before=${encodeURIComponent(before)}`,
+      transformResponse: (raw: CommunityMessage[] | { results?: CommunityMessage[] }) =>
+        Array.isArray(raw) ? raw : (raw?.results ?? []),
+      keepUnusedDataFor: 0,
+    }),
+
     getCommunityActivity: builder.query<CommunityMessage[], void>({
       query: () => '/community/messages/activity/',
       transformResponse: (raw: any) =>
@@ -338,6 +350,7 @@ export const {
   useInviteByEmailMutation,
   useAcceptInviteMutation,
   useGetCommunityMessagesQuery,
+  useLazyGetOlderCommunityMessagesQuery,
   useGetCommunityActivityQuery,
   useSendCommunityMessageMutation,
   useDeleteCommunityMessageMutation,
