@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { MapPin, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useGeolocation } from '@/hooks/use-geolocation';
@@ -8,8 +9,34 @@ import { sendLocationToBackend } from '@/lib/api/location';
 
 const DISMISS_KEY = 'jehostarter_location_prompt_dismissed';
 
+// Pages where the prompt would sit on top of the main button or makes no sense:
+// sign-in and legal pages, and every payment or checkout screen.
+const QUIET_PATHS = [
+  '/auth', '/terms', '/privacy',
+  '/dashboard/payment', '/dashboard/service-payment', '/dashboard/upgrade', '/dashboard/payouts',
+  '/dashboard/eligibility-check', '/dashboard/verification',
+];
+
 export function LocationPermissionBanner() {
   const { permissionState, location, error, requestLocation, isLocating } = useGeolocation();
+  const pathname = usePathname() || '';
+  const quietPage = pathname === '/' || QUIET_PATHS.some((p) => pathname.startsWith(p));
+  // What the browser itself says, checked without triggering its popup.
+  const [browserPermission, setBrowserPermission] = useState<PermissionState | 'unknown'>('unknown');
+
+  useEffect(() => {
+    let status: PermissionStatus | null = null;
+    const update = () => status && setBrowserPermission(status.state);
+    navigator.permissions?.query({ name: 'geolocation' })
+      .then((p) => { status = p; update(); p.addEventListener('change', update); })
+      .catch(() => { /* not supported: keep 'unknown' and allow the prompt */ });
+    return () => status?.removeEventListener('change', update);
+  }, []);
+
+  // Already allowed or already refused in the browser: asking again helps nobody.
+  const browserDecided =
+    browserPermission === 'granted' || browserPermission === 'denied' ||
+    permissionState === 'granted' || permissionState === 'denied';
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem(DISMISS_KEY) === '1';
@@ -27,11 +54,11 @@ export function LocationPermissionBanner() {
   };
 
   useEffect(() => {
-    if (permissionState !== 'granted' && !location && !dismissed) {
+    if (!browserDecided && !location && !dismissed) {
       const timer = setTimeout(() => setShown(true), 1500);
       return () => clearTimeout(timer);
     }
-  }, [permissionState, location, dismissed]);
+  }, [browserDecided, location, dismissed]);
 
   // ✅ Fixed: use .lat and .lng (not .latitude / .longitude)
   useEffect(() => {
@@ -41,7 +68,7 @@ export function LocationPermissionBanner() {
     }
   }, [location]);
 
-  if (!shown || dismissed || (location && !error)) return null;
+  if (!shown || dismissed || quietPage || browserDecided || (location && !error)) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 bg-white border border-gray-200 rounded-xl shadow-lg p-4">
