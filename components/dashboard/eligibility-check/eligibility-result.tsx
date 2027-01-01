@@ -18,7 +18,8 @@ function buildFormData(data: any): FormData {
   const fd = new FormData();
 
   if (data.visaExpiry) fd.append('visa_expiry', data.visaExpiry);
-  if (data.phoneNumber) fd.append('phone', data.phoneNumber);
+  const phone = data.phoneNumber || data.phone;
+  if (phone) fd.append('phone', phone);
   if (data.email) fd.append('email', data.email);
   if (data.destinationCountry) fd.append('destination_country', data.destinationCountry);
   if (data.destinationCity) fd.append('destination_city', data.destinationCity);

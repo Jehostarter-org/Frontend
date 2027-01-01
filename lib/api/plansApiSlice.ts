@@ -75,6 +75,8 @@ export const plansApiSlice = apiSlice.injectEndpoints({
 
     getEligibilitySubmitted: builder.query<{ submitted: boolean }, void>({
       query: () => "/plan/gold/eligibility/exists",
+      // Refreshed by the eligibility submit mutations, which invalidate "Plan".
+      providesTags: ["Plan"],
     }),
 
     selectPackagePlan: builder.query({
@@ -100,6 +102,9 @@ export const plansApiSlice = apiSlice.injectEndpoints({
         url: "/plan/admin/eligibility/",
         params: params ?? {},
       }),
+      // The list endpoint is paginated ({ count, results }); older servers sent a plain list.
+      transformResponse: (res: EligibilityAdminListItem[] | { results?: EligibilityAdminListItem[] }) =>
+        Array.isArray(res) ? res : res?.results ?? [],
       providesTags: ["AdminEligibility"],
     }),
 

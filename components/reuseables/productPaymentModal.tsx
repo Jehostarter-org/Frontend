@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle2, Wallet, Layers, ExternalLink, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Card } from "../ui/card";
-import { useCurrency } from "@/components/contexts/currencyContext";
 import { useGetEligibilitySubmittedQuery } from "@/lib/api/plansApiSlice";
 import { toast } from "sonner";
+import { formatCharge } from "@/lib/money";
+import { ChargeEstimate } from "@/components/reuseables/charge-estimate";
 
 export function PaymentModal({ isOpen, onClose, product }: any) {
   const router = useRouter();
   const [method, setMethod] = useState("full");
-  const { formatPrice } = useCurrency();
   const { data: eligibilityStatus } = useGetEligibilitySubmittedQuery();
 
   const installmentPrice = product.price / 4;
@@ -125,15 +125,20 @@ export function PaymentModal({ isOpen, onClose, product }: any) {
         <Card className="bg-gray-50 border-gray-100 p-5 rounded-xl mb-6 shadow-inner">
           <div className="flex justify-between text-sm mb-3 font-medium text-gray-600">
             <span>Total Item Price</span>
-            <span>{formatPrice(product.price, product.currency)}</span>
+            <span>{formatCharge(product.price, product.currency)}</span>
           </div>
           
           {method === "installment" && (
             <div className="flex justify-between items-center text-teal-700 border-t border-teal-100 pt-3">
               <span className="text-xs font-bold uppercase tracking-tight">First Installment (Due Now)</span>
-              <span className="text-xl font-black">{formatPrice(installmentPrice, product.currency)}</span>
+              <span className="text-xl font-black">{formatCharge(installmentPrice, product.currency)}</span>
             </div>
           )}
+          <ChargeEstimate
+            amount={method === "installment" ? installmentPrice : product.price}
+            currency={product.currency}
+            className="mt-2 text-right"
+          />
         </Card>
 
         {/* Final Routing Action */}

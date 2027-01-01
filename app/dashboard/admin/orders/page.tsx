@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import DashboardShell from "@/components/dashboard/dashboard-layout.tsx";
-import { useCurrency } from "@/components/contexts/currencyContext";
 import {
   unwrapList,
   useAdminGetOrdersQuery,
@@ -22,6 +21,7 @@ import {
   useAdminMarkSellerRepaidMutation,
   type OrderItem,
 } from "@/lib/api/ordersApiSlice";
+import { formatCharge } from "@/lib/money";
 
 const FILTERS = [
   { value: "pending", label: "Awaiting approval" },
@@ -40,7 +40,6 @@ function errorText(err: unknown, fallback: string): string {
 }
 
 export default function AdminOrdersPage() {
-  const { formatPrice } = useCurrency();
   const [status, setStatus] = useState("pending");
   const { data, isLoading, isError, error } = useAdminGetOrdersQuery({ status: status || undefined });
   const [processOrder, { isLoading: processing }] = useAdminProcessOrderMutation();
@@ -88,7 +87,7 @@ export default function AdminOrdersPage() {
           <h1 className="mb-1 text-2xl font-bold text-gray-900">Order approvals</h1>
           <p className="mb-6 text-sm text-gray-500">
             Approving an instalment order charges the buyer&apos;s first instalment and pays the
-            seller their share, minus the plan fee (2% weekly, 5% monthly by default).
+            seller their share, minus the plan fee (2% weekly, 3.5% monthly by default).
           </p>
 
           <div className="mb-6 flex flex-wrap gap-2">
@@ -133,7 +132,7 @@ export default function AdminOrdersPage() {
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-black">
-                      {formatPrice(parseFloat(o.total_price), o.currency)}
+                      {formatCharge(parseFloat(o.total_price), o.currency)}
                     </p>
                     <p className="text-xs font-semibold capitalize text-gray-600">{o.status.replace(/_/g, " ")}</p>
                   </div>
@@ -142,7 +141,7 @@ export default function AdminOrdersPage() {
                 <p className="text-xs text-gray-500">
                   {o.installments.length} installment(s):{" "}
                   {o.installments
-                    .map((i) => `${formatPrice(parseFloat(i.amount), o.currency)} (${i.status})`)
+                    .map((i) => `${formatCharge(parseFloat(i.amount), o.currency)} (${i.status})`)
                     .join(", ")}
                 </p>
 
@@ -175,8 +174,8 @@ export default function AdminOrdersPage() {
                 {o.status === "refund_pending" && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-orange-50 p-3 text-xs text-orange-800">
                     <span>
-                      Seller owes {formatPrice(parseFloat(o.seller_owed_amount), o.currency)} before the buyer can be
-                      refunded {formatPrice(parseFloat(o.refund_amount), o.currency)}.
+                      Seller owes {formatCharge(parseFloat(o.seller_owed_amount), o.currency)} before the buyer can be
+                      refunded {formatCharge(parseFloat(o.refund_amount), o.currency)}.
                     </span>
                     <Button
                       size="sm"

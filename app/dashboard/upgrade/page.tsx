@@ -15,6 +15,7 @@ import {
   type MembershipPlan,
 } from "@/lib/api/plansApiSlice";
 import { cn } from "@/lib/utils";
+import { ChargeEstimate } from "@/components/reuseables/charge-estimate";
 
 export const dynamic = "force-dynamic";
 
@@ -328,6 +329,11 @@ function UpgradeContent() {
                   <span className="text-4xl font-extrabold">{price}</span>
                   <span className="text-[15px] text-gray-400">for {days} days</span>
                 </div>
+                <ChargeEstimate
+                  amount={goldPlan?.price}
+                  currency={goldPlan?.currency}
+                  className="mt-2 !text-gray-400"
+                />
               </div>
               <FeatureList features={GOLD.features} gold />
               <button

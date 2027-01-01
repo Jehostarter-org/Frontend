@@ -6,7 +6,6 @@ import { AlertTriangle, Loader2, PackageCheck, PackageOpen } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import DashboardShell from "@/components/dashboard/dashboard-layout.tsx";
-import { useCurrency } from "@/components/contexts/currencyContext";
 import {
   unwrapList,
   useCancelOrderMutation,
@@ -16,6 +15,7 @@ import {
   useGetShopOrdersQuery,
   type OrderItem,
 } from "@/lib/api/ordersApiSlice";
+import { formatCharge } from "@/lib/money";
 
 const ORDER_STATUS: Record<string, { label: string; color: string }> = {
   proposed: { label: "Waiting for the seller", color: "bg-amber-100 text-amber-700 border-amber-300" },
@@ -106,8 +106,7 @@ function ProposalBox({ order, seller }: { order: OrderItem; seller: boolean }) {
 }
 
 function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
-  const { formatPrice } = useCurrency();
-  const money = (v: string | number) => formatPrice(typeof v === "string" ? parseFloat(v) : v, order.currency);
+  const money = (v: string | number) => formatCharge(typeof v === "string" ? parseFloat(v) : v, order.currency);
   const cfg = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending;
   const paid = order.installments.filter((i) => i.status === "paid").length;
   const ended = ["cancelled", "refund_pending", "refunded", "rejected", "declined", "expired"].includes(order.status);

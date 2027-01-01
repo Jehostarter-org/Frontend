@@ -17,7 +17,6 @@ import {
 } from "@/lib/notification-types";
 import DashboardShell from "@/components/dashboard/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { useCurrency } from "@/components/contexts/currencyContext";
 import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuTrigger,
@@ -31,6 +30,7 @@ import { useGetMyServiceRequestsQuery, useGetMyProviderProfilesQuery, useGetAvai
 import { useStartConversationMutation } from "@/lib/api/messagesApiSlice";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { formatCharge } from "@/lib/money";
 
 // ── Unified feed item type ──────────────────────────────────────────────────
 
@@ -127,18 +127,6 @@ function formatCurrency(amount: string | null, currency: string) {
   }
 }
 
-function formatCurrencyConverted(
-  amount: string | null,
-  currency: string,
-  convert: (amount: number, currency: string) => string
-): string {
-  if (!amount) return "—";
-  try {
-    return convert(Number(amount), currency || "NGN");
-  } catch {
-    return `${currency} ${amount}`;
-  }
-}
 
 // ── Join-request actions (accept/decline from the notification page) ─────────
 
@@ -398,7 +386,6 @@ function MyBookingItem({
   onView: (id: string) => void;
   onMessage?: (serviceType: string, providerId: string | number) => void;
 }) {
-  const { formatPrice: convertPrice } = useCurrency();
   const router = useRouter();
   if (!ride) return null;
   const status = ride.status || "pending";
@@ -487,7 +474,7 @@ function MyBookingItem({
         <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-3">
           <div className="text-right">
             <p className="text-2xl font-black text-slate-900">
-              {formatCurrencyConverted(ride.price ?? null, ride.currency ?? "NGN", convertPrice)}
+              {formatCharge(ride.price ?? null, ride.currency)}
             </p>
             <p className="text-[10px] text-gray-400 font-bold uppercase">
               {ride.currency}
@@ -539,7 +526,6 @@ function RideRequestItem({
   onAccept: (id: string, serviceType?: string) => void;
   onView: (id: string, serviceType?: string) => void;
 }) {
-  const { formatPrice: convertPrice } = useCurrency();
   if (!ride) return null;
 
   const isChaperone = ride.serviceType === "chaperone";
@@ -632,7 +618,7 @@ function RideRequestItem({
         <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-3">
           <div className="text-right">
             <p className={`text-2xl font-black ${priceColorClass}`}>
-              {formatCurrencyConverted(ride.price ?? null, ride.currency ?? "NGN", convertPrice)}
+              {formatCharge(ride.price ?? null, ride.currency)}
             </p>
             <p className="text-[10px] text-gray-400 font-bold uppercase">
               {ride.currency}
