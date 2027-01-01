@@ -215,6 +215,10 @@ export default function LoginPage() {
               WhatsApp
             </a>
           </div>
+          <div className="mt-3 flex items-center justify-center gap-4 text-xs text-gray-500">
+            <Link href="/terms" className="hover:text-teal-700 hover:underline">Terms &amp; Conditions</Link>
+            <Link href="/privacy" className="hover:text-teal-700 hover:underline">Privacy Policy</Link>
+          </div>
         </section>
       </main>
     </div>

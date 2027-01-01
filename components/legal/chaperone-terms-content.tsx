@@ -141,15 +141,32 @@ export function ChaperoneTermsContent() {
 
       <section>
         <h3 className="font-bold text-gray-900">7. Fees and Payment</h3>
-        <p>Service prices will be displayed before payment.</p>
         <p>
-          Additional charges, including reasonable travel or extra service
-          requirements, will only apply where disclosed and agreed where
-          required.
+          Prices are set by Jehostarter for each country, not by individual
+          chaperones, and are shown before you book. In Australia:
+        </p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>AUD $54 per hour. Bookings under 1 hour are charged as 1 hour.</li>
+          <li>A full day is charged as 8 hours.</li>
+          <li>
+            Travel is charged at AUD $0.30 per kilometre, covering the trip to
+            you and any driving during the service.
+          </li>
+        </ul>
+        <p>
+          When you book, you give the number of hours you expect to need, and
+          that estimate is held on your card. The chaperone records the actual
+          start and finish time, and you are charged for the hours actually
+          worked plus travel. You will see the final amount before it is
+          charged.
         </p>
         <p>
-          A booking is generally confirmed once the service is accepted and
-          payment is successfully received.
+          You may add a tip if you are happy with the service. Tips go in full
+          to the chaperone.
+        </p>
+        <p>
+          Payments are processed securely by Stripe. A booking is confirmed once
+          a chaperone accepts it and the payment hold succeeds.
         </p>
       </section>
 
@@ -206,7 +223,8 @@ export function ChaperoneTermsContent() {
         <p>
           Chaprone may collect personal information necessary to provide
           services and will handle information in accordance with applicable
-          privacy laws and the Jehostarter Privacy Policy.
+          privacy laws and the{" "}
+          <a href="/privacy" className="text-teal-700 underline">Jehostarter Privacy Policy</a>.
         </p>
         <p>
           Customers must only provide documents and information they are legally
