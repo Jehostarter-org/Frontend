@@ -75,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           avatar:             meData.avatar,
           is_verified:        meData.is_verified,
           isVerified:         meData.is_verified,
+          is_kyc_reviewer:    Boolean(meData.is_kyc_reviewer),
           birth_country:      meData.birth_country,
           birthCountry:       meData.birth_country,
           current_country:    meData.current_country,

@@ -34,7 +34,6 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
     pending: { label: "Pending", color: "bg-gray-100 text-gray-700 border-gray-200", icon: <Clock className="w-3 h-3" /> },
     processing: { label: "Processing", color: "bg-amber-100 text-amber-700 border-amber-300", icon: <Loader2 className="w-3 h-3" /> },
     approved: { label: "Approved", color: "bg-emerald-100 text-emerald-700 border-emerald-300", icon: <CheckCircle2 className="w-3 h-3" /> },
-    conditionally_approved: { label: "Conditionally Approved", color: "bg-blue-100 text-blue-700 border-blue-300", icon: <Clock className="w-3 h-3" /> },
     rejected: { label: "Rejected", color: "bg-red-100 text-red-700 border-red-300", icon: <XCircle className="w-3 h-3" /> },
 };
 
@@ -67,7 +66,6 @@ function StatsBar() {
         { label: "Pending", value: stats.pending, color: "text-amber-600" },
         { label: "Processing", value: stats.processing, color: "text-orange-600" },
         { label: "Approved", value: stats.approved, color: "text-emerald-600" },
-        { label: "Conditional", value: stats.conditionally_approved, color: "text-blue-600" },
         { label: "Rejected", value: stats.rejected, color: "text-red-600" },
     ];
 
@@ -421,7 +419,7 @@ export default function AdminEligibilityReview() {
                     />
                 </div>
                 <div className="flex gap-1 bg-gray-100 rounded-xl p-1 flex-wrap">
-                    {Object.entries({ "": "All", pending: "Pending", processing: "Processing", approved: "Approved", conditionally_approved: "Conditional", rejected: "Rejected" }).map(([val, label]) => (
+                    {Object.entries({ "": "All", pending: "Pending", processing: "Processing", approved: "Approved", rejected: "Rejected" }).map(([val, label]) => (
                         <button
                             key={val}
                             onClick={() => setStatusFilter(val)}
