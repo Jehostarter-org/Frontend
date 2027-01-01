@@ -143,8 +143,10 @@ export default function VerificationReviewPage() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<KycQueueRow | null>(null);
   const allowed = Boolean(user?.is_kyc_reviewer);
-  const { data: counts } = useGetReviewCountsQuery(undefined, { skip: !allowed });
-  const { data: rows, isFetching } = useGetReviewQueueQuery({ status, subject, q }, { skip: !allowed });
+  const { data: counts, isLoading: countsLoading } = useGetReviewCountsQuery(undefined, { skip: !allowed });
+  // currentData is only set for the filters on screen, so an old (empty) list never shows while the new one loads.
+  const { currentData: rows, isFetching, isError, refetch } = useGetReviewQueueQuery({ status, subject, q }, { skip: !allowed });
+  const loading = !isError && (!user || isFetching || rows === undefined);
 
   if (user && !allowed) {
     return <DashboardShell><p className="p-6 text-gray-600">This page is for Jehostarter reviewers.</p></DashboardShell>;
@@ -165,7 +167,9 @@ export default function VerificationReviewPage() {
           ].map((c) => {
             const body = (
               <Card className="h-full p-3">
-                <p className="text-2xl font-bold text-gray-900">{c.value ?? "–"}</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {c.value ?? (countsLoading || !user ? <Loader2 className="my-1 h-6 w-6 animate-spin text-gray-300" aria-label="Loading" /> : "–")}
+                </p>
                 <p className="text-sm text-gray-600">{c.label}{c.href ? " →" : ""}</p>
               </Card>
             );
@@ -193,9 +197,19 @@ export default function VerificationReviewPage() {
         </div>
 
         <Card className="divide-y divide-gray-100">
-          {isFetching && !rows && <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>}
-          {rows?.length === 0 && <p className="p-6 text-center text-gray-500">Nothing here.</p>}
-          {rows?.map((r) => (
+          {loading && (
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-gray-500" role="status">
+              <Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-hidden="true" /> Loading…
+            </div>
+          )}
+          {isError && !isFetching && (
+            <div className="flex flex-col items-center gap-2 p-6 text-center text-gray-600">
+              <p>Couldn&apos;t load the list. Check your connection.</p>
+              <Button size="sm" variant="outline" onClick={() => refetch()}>Try again</Button>
+            </div>
+          )}
+          {!loading && !isError && rows?.length === 0 && <p className="p-6 text-center text-gray-500">Nothing here.</p>}
+          {!loading && rows?.map((r) => (
             <button key={`${r.subject}-${r.id}`} onClick={() => setOpen(r)}
                     className="flex w-full flex-col gap-1 p-4 text-left hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
