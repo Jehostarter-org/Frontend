@@ -165,8 +165,9 @@ function OrderCard({ order, seller }: { order: OrderItem; seller: boolean }) {
 
       {seller && order.installments.length > 0 && (
         <p className="text-xs text-gray-500">
-          You receive {money(sellerTotal)} in total, paid as each instalment comes in (Jehostarter fee{" "}
-          {parseFloat(order.fee_percent)}%).
+          You receive about {money(sellerTotal)} in total, paid as each instalment comes in. Stripe&apos;s card
+          fee on each payment comes off first, then Jehostarter&apos;s {parseFloat(order.fee_percent)}% fee, so
+          each payout is a little less.
         </p>
       )}
 

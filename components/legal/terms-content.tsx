@@ -178,6 +178,7 @@ export function TermsContent() {
         <h3 className="font-bold text-gray-900 mt-4">4. Fees</h3>
         <ul className="list-disc pl-5 space-y-1">
           <li>Sellers pay a fee on each instalment, taken from their share: currently 2% for weekly plans and 3.5% for monthly plans.</li>
+          <li>Stripe&apos;s card processing fee for each instalment is taken off the payment first, and the fee above applies to what is left. Sellers and Jehostarter therefore share the card fee.</li>
           <li>Buyers pay no fee for the plan itself. Any cancellation fee is shown before the buyer confirms the plan.</li>
         </ul>
         <h3 className="font-bold text-gray-900 mt-4">5. Collecting the Item</h3>

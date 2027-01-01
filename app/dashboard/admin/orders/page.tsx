@@ -87,7 +87,8 @@ export default function AdminOrdersPage() {
           <h1 className="mb-1 text-2xl font-bold text-gray-900">Order approvals</h1>
           <p className="mb-6 text-sm text-gray-500">
             Approving an instalment order charges the buyer&apos;s first instalment and pays the
-            seller their share, minus the plan fee (2% weekly, 3.5% monthly by default).
+            seller their share: Stripe&apos;s card fee comes off first, then the plan fee (2% weekly, 3.5%
+            monthly by default).
           </p>
 
           <div className="mb-6 flex flex-wrap gap-2">
