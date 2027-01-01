@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import DashboardShell from "@/components/dashboard/dashboard-layout.tsx";
 import { useAuth } from "@/components/contexts/auth-context";
-import { useCurrency } from "@/components/contexts/currencyContext";
 import { CardField, StripeProvider, useStripeCard } from "@/components/payment/stripe-card";
 import {
   useAuthorizeServiceHoldMutation,
   useCancelServiceRequestMutation,
   useGetServiceRequestSummaryQuery,
 } from "@/lib/api/servicePaymentsApiSlice";
+import { formatCharge } from "@/lib/money";
+import { ChargeEstimate } from "@/components/reuseables/charge-estimate";
 
 const DEFAULT_NEXT = "/dashboard";
 
@@ -33,7 +34,6 @@ function HoldForm() {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useAuth();
-  const { formatPrice } = useCurrency();
   const { ready, createPaymentMethod, confirmPayment } = useStripeCard();
 
   const serviceId = params.get("id") ?? "";
@@ -108,7 +108,7 @@ function HoldForm() {
           <CheckCircle2 className="h-14 w-14 text-teal-600" />
           <h2 className="text-2xl font-bold text-gray-900">Payment secured</h2>
           <p className="max-w-md text-sm text-gray-600">
-            {formatPrice(amount, currency)} is held on your card. You are only charged when the
+            {formatCharge(amount, currency)} is held on your card. You are only charged when the
             service is completed, and the hold is released if it is cancelled.
           </p>
           <Button onClick={() => router.push(next)} className="bg-teal-600 hover:bg-teal-700">
@@ -135,9 +135,10 @@ function HoldForm() {
           <div className="flex justify-between border-t pt-3">
             <span className="font-semibold text-gray-700">Amount to hold</span>
             <span className="text-lg font-black text-teal-700">
-              {amount > 0 ? formatPrice(amount, currency) : "—"}
+              {amount > 0 ? formatCharge(amount, currency) : "—"}
             </span>
           </div>
+          <ChargeEstimate amount={amount} currency={currency} className="text-right" />
         </CardContent>
       </Card>
 

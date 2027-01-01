@@ -146,19 +146,22 @@ export function createNotificationSocket(
   onEvent:  (event: RawNotificationEvent) => void,
   onClose?: (err: any) => void,
 ): UnsubscribeFn {
-  const token = getToken();
-  if (!token) return () => {};
+  if (!getToken()) return () => {};
 
-  const url = `${WS_BASE}/ws/notifications/?token=${encodeURIComponent(token)}`;
   let ws: WebSocket;
   let closed  = false;
   let retries = 0;
   let pingInterval: ReturnType<typeof setInterval>;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   function connect() {
-    if (closed || retries >= MAX_RETRIES) return;
+    if (closed) return;
+    // Read the token on every attempt: the sign-in token is refreshed while the page
+    // stays open, and reconnecting with the old one would fail forever.
+    const token = getToken();
+    if (!token) return;
 
-    ws = new WebSocket(url);
+    ws = new WebSocket(`${WS_BASE}/ws/notifications/?token=${encodeURIComponent(token)}`);
 
     ws.onopen = () => {
       retries = 0; // reset on successful connection
@@ -181,21 +184,33 @@ export function createNotificationSocket(
     ws.onclose = (e) => {
       clearInterval(pingInterval);
       if (closed) return;
-      if (retries >= MAX_RETRIES) {
-        console.warn('[Notification WS] Max retries reached. WebSocket offline — will use HTTP polling only.');
-        return;
-      }
+      onClose?.(e);
       retries++;
-      const delay = Math.min(1000 * 2 ** retries, 30_000);
-      setTimeout(connect, delay);
+      // Back off, but never give up: after MAX_RETRIES keep trying once a minute.
+      const delay = retries > MAX_RETRIES ? 60_000 : Math.min(1000 * 2 ** retries, 30_000);
+      retryTimer = setTimeout(connect, delay);
     };
   }
+
+  // Coming back online or to the tab: reconnect now instead of waiting for the back-off.
+  const reconnectNow = () => {
+    if (closed || document.visibilityState === 'hidden') return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    clearTimeout(retryTimer);
+    retries = 0;
+    connect();
+  };
+  window.addEventListener('online', reconnectNow);
+  document.addEventListener('visibilitychange', reconnectNow);
 
   connect();
 
   return () => {
     closed = true;
     clearInterval(pingInterval);
+    clearTimeout(retryTimer);
+    window.removeEventListener('online', reconnectNow);
+    document.removeEventListener('visibilitychange', reconnectNow);
     ws?.close();
   };
 }

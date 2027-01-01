@@ -16,6 +16,7 @@ import { useGetEligibilitySubmittedQuery } from "@/lib/api/plansApiSlice";
 import { ProductImageGallery } from "@/components/reuseables/product-image-gallery";
 import ShareToGroupsSheet from "@/components/reuseables/share-to-groups-sheet";
 import { CATEGORY_SLUGS } from "@/lib/api/productsApiSlice";
+import { formatCharge } from "@/lib/money";
 
 interface ProductDetailViewProps {
   product: any; // accepts both old shape and new API shape
@@ -346,7 +347,7 @@ export default function ProductDetailView({ product }: ProductDetailViewProps) {
                           <p className="text-xs text-gray-500 mt-0.5">{opt.term}</p>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-lg font-black text-teal-700">{formatPrice(opt.perInstallment, currency)}</p>
+                          <p className="text-lg font-black text-teal-700">{formatCharge(opt.perInstallment, currency)}</p>
                           <p className="text-[11px] text-gray-400">{opt.plan === "weekly" ? "per week" : "per month"}</p>
                         </div>
                       </button>

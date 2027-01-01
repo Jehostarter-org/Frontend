@@ -124,7 +124,7 @@ export default function InteractiveMap({ className = '', onLocationChange }: Int
         (mapRef.current as any).__invalidator = { remove: () => window.removeEventListener('resize', invalidateSize) };
 
         if (userPos) {
-          const userMarker = leaflet.circleMarker([userPos.lat, userPos.lng], {
+          leaflet.circleMarker([userPos.lat, userPos.lng], {
             radius: 9,
             color: '#ffffff',
             weight: 2,
@@ -135,8 +135,10 @@ export default function InteractiveMap({ className = '', onLocationChange }: Int
           const ranges = [1000, 2000, 5000];
           const colors = ['#F43F5E', '#F59E0B', '#0D9488'];
 
+          // A circleMarker has no getBounds(), so fit the map to the widest range circle.
+          let widest: ReturnType<typeof leaflet.circle> | null = null;
           ranges.forEach((radius, index) => {
-            leaflet
+            widest = leaflet
               .circle([userPos.lat, userPos.lng], {
                 radius,
                 stroke: true,
@@ -149,7 +151,11 @@ export default function InteractiveMap({ className = '', onLocationChange }: Int
               .addTo(map);
           });
 
-          map.fitBounds(userMarker.getBounds().pad(0.4), { maxZoom: 14 });
+          if (widest) {
+            map.fitBounds((widest as ReturnType<typeof leaflet.circle>).getBounds().pad(0.1), { maxZoom: 14 });
+          } else {
+            map.setView([userPos.lat, userPos.lng], 13);
+          }
 
           if (!('geolocation' in navigator) || location === null) {
             setNotice('Precise GPS was not available — showing an approximate location.');

@@ -177,7 +177,7 @@ export function TermsContent() {
         <p>By accepting an instalment plan, the buyer authorises Jehostarter, through its payment provider Stripe, to charge the saved card for each instalment on its due date, and confirms that funds will be available. Buyers must keep their card details up to date.</p>
         <h3 className="font-bold text-gray-900 mt-4">4. Fees</h3>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Sellers pay a fee on each instalment, taken from their share: currently 2% for weekly plans and 5% for monthly plans.</li>
+          <li>Sellers pay a fee on each instalment, taken from their share: currently 2% for weekly plans and 3.5% for monthly plans.</li>
           <li>Buyers pay no fee for the plan itself. Any cancellation fee is shown before the buyer confirms the plan.</li>
         </ul>
         <h3 className="font-bold text-gray-900 mt-4">5. Collecting the Item</h3>

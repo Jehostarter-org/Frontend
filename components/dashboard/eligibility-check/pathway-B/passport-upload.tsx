@@ -129,7 +129,7 @@ export function StepTwoPassport({ onNext }: StepTwoPassportProps) {
           ) : (
             <p className="text-xs text-gray-500 flex items-center gap-1">
               <ShieldCheck className="h-3 w-3 text-teal-600" />
-              Minimum 24 months validity required for pre-approval.
+              Your passport must be valid for at least 24 more months.
             </p>
           )}
         </div>

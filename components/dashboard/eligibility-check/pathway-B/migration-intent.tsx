@@ -60,7 +60,7 @@ export function StepThreeMigrationIntent({ onNext }: StepThreeMigrationIntentPro
       <header className="mb-8">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Step 2: Proof of Migration Intent</h2>
         <p className="text-gray-600">
-          Upload a document verifying your plans to relocate. This helps us grant your conditional pre-approval.
+          Upload a document verifying your plans to relocate. A reviewer checks it with your passport.
         </p>
       </header>
 

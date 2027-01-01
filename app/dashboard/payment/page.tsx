@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import DashboardShell from "@/components/dashboard/dashboard-layout.tsx";
 import { useAuth } from "@/components/contexts/auth-context";
-import { useCurrency } from "@/components/contexts/currencyContext";
 import { CardField, StripeProvider, useStripeCard } from "@/components/payment/stripe-card";
 import {
   useAttachOrderPaymentMethodMutation,
   useCreateOrderMutation,
 } from "@/lib/api/ordersApiSlice";
+import { formatCharge } from "@/lib/money";
+import { ChargeEstimate } from "@/components/reuseables/charge-estimate";
 
 // Jehostarter only handles instalment plans; full-price sales are arranged with the seller.
 type Plan = "weekly" | "monthly";
@@ -34,7 +35,6 @@ function CheckoutForm() {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useAuth();
-  const { formatPrice } = useCurrency();
   const { ready, saveCard } = useStripeCard();
 
   const [createOrder] = useCreateOrderMutation();
@@ -103,7 +103,7 @@ function CheckoutForm() {
           <h2 className="text-2xl font-bold text-gray-900">Order submitted</h2>
           <p className="max-w-md text-sm text-gray-600">
             Your card is saved. Once your order is approved, the first payment of{" "}
-            {formatPrice(perPayment, currency)} is charged, then one every {cfg.period}. You collect{" "}
+            {formatCharge(perPayment, currency)} is charged, then one every {cfg.period}. You collect{" "}
             {productName} from the seller after the last payment.
           </p>
           <Button
@@ -134,14 +134,15 @@ function CheckoutForm() {
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">Total</span>
-            <span className="font-semibold text-gray-900">{formatPrice(price, currency)}</span>
+            <span className="font-semibold text-gray-900">{formatCharge(price, currency)}</span>
           </div>
           <div className="flex justify-between border-t pt-3 text-teal-700">
             <span className="font-semibold">
               {cfg.splits} payments of
             </span>
-            <span className="text-lg font-black">{formatPrice(perPayment, currency)}</span>
+            <span className="text-lg font-black">{formatCharge(perPayment, currency)}</span>
           </div>
+          <ChargeEstimate amount={perPayment} currency={currency} className="text-right" />
           <p className="text-xs text-gray-500">
             You collect the item after the last payment. If you cancel before then, you get back what you paid,
             minus any cancellation fee shown on your order.

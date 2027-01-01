@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import React, { useState, useMemo } from "react";
+import { useAuth } from "@/components/contexts/auth-context";
+import { COUNTRY_OPTIONS } from "@/lib/validations/signupAuth";
 import { Globe, Mail, Phone, MapPin, Loader2, CheckCircle } from "lucide-react";
 
 
@@ -17,15 +19,18 @@ interface StepFourDestinationContactProps {
 }
 
 export function StepFourDestinationContact({ onNext }: StepFourDestinationContactProps) {
+  const { user } = useAuth();
+  // Prefill from the profile. The country is sent as its 2-letter code, which is what the server stores.
+  const profileCountry = String(user?.destination_country || "").toUpperCase();
   const [formData, setFormData] = useState({
-    destinationCountry: "",
+    destinationCountry: COUNTRY_OPTIONS.some((c) => c.value === profileCountry) ? profileCountry : "",
     destinationCity: "",
-    email: "",
+    email: String(user?.email || ""),
     phone: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     
     if (name === "phone") {
@@ -41,7 +46,7 @@ export function StepFourDestinationContact({ onNext }: StepFourDestinationContac
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const isEmailValid = emailRegex.test(formData.email);
     const isPhoneValid = formData.phone.length >= 10;
-    const isLocationValid = formData.destinationCountry.trim().length > 1 && formData.destinationCity.trim().length > 1;
+    const isLocationValid = formData.destinationCountry.length === 2 && formData.destinationCity.trim().length > 1;
 
     return {
       isValid: isEmailValid && isPhoneValid && isLocationValid, isEmailValid, isPhoneValid
@@ -65,7 +70,7 @@ export function StepFourDestinationContact({ onNext }: StepFourDestinationContac
       <header className="mb-8">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Step 3: Destination & Contact Details</h2>
         <p className="text-gray-600">
-          Almost finished! Provide your destination details so we can finalize your pre-eligibility status.
+          Almost finished! Tell us where you&apos;re moving to, then send everything for review.
         </p>
       </header>
 
@@ -75,14 +80,19 @@ export function StepFourDestinationContact({ onNext }: StepFourDestinationContac
             <label className="text-sm font-bold text-gray-700 uppercase tracking-tight flex items-center gap-2">
               <Globe className="h-4 w-4 text-[#2d7a7a]" /> Destination Country
             </label>
-            <Input
+            <select
               name="destinationCountry"
-              placeholder="e.g., Australia"
+              aria-label="Destination country"
               value={formData.destinationCountry}
               onChange={handleChange}
               disabled={isSubmitting}
-              className="h-12 focus-visible:ring-[#2d7a7a]"
-            />
+              className="h-12 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d7a7a]"
+            >
+              <option value="">Choose a country</option>
+              {COUNTRY_OPTIONS.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-2">
@@ -131,7 +141,7 @@ export function StepFourDestinationContact({ onNext }: StepFourDestinationContac
               </span>
             ) : (
               <span className="flex items-center gap-2">
-                Complete Pre-Eligibility <CheckCircle className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                Submit for review <CheckCircle className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity" />
               </span>
             )}
           </Button>

@@ -37,9 +37,9 @@ const PATHWAY_OPTIONS: PathwayOption[] = [
   {
     id: "b",
     title: "I'm Still in My Home Country",
-    description: "You will travel soon and can apply for conditional pre-approval. Full benefits unlock once you arrive and complete verification.",
+    description: "You will travel soon. Send your documents and a Jehostarter reviewer will check them before you can pay in instalments.",
     icon: Home,
-    requirementsTitle: "Pre-Eligibility Required:",
+    requirementsTitle: "Documents required:",
     requirements: [
       "Valid passport (2+ years remaining)",
       "Proof of intent to migrate",
@@ -116,11 +116,11 @@ export function StepOnePathwaySelection({ onSelectPathway }: StepOnePathwaySelec
                 I'm Still in My Home Country
               </h3>
               <p className="text-gray-600 mt-1 text-sm">
-                You will travel soon and can apply for conditional pre-approval. Full benefits unlock once you arrive
-                and complete verification.
+                You will travel soon. Send your documents and a Jehostarter reviewer will check them before you can
+                pay in instalments.
               </p>
               <div className="mt-3 text-xs text-gray-500">
-                <p className="font-medium">Pre-Eligibility Required:</p>
+                <p className="font-medium">Documents required:</p>
                 <ul className="list-disc list-inside mt-1 space-y-0.5">
                   <li>Valid passport (2+ years remaining)</li>
                   <li>Proof of intent to migrate</li>

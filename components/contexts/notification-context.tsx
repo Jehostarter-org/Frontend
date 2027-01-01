@@ -201,8 +201,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     unsubRef.current = unsub;
   }, [token]);
 
+  // Reconnect only when the person or token changes, not every time the profile reloads.
+  const signedIn = Boolean(user) && Boolean(token);
   React.useEffect(() => {
-    if (!user || !token) {
+    if (!signedIn) {
       unsubRef.current?.();
       unsubRef.current = null;
       setLiveNotifications([]);
@@ -217,7 +219,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     return () => {
       unsubRef.current?.();
     };
-  }, [user, token, openSocket]);
+  }, [signedIn, currentUserId, openSocket]);
 
   const refreshNotifications = useCallback(() => {
     if (token) refetch();
