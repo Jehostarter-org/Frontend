@@ -641,7 +641,7 @@ function EmptyState({ isFiltered }: { isFiltered: boolean }) {
 export default function NotificationPage() {
   const router = useRouter();
   const { token } = useAuth();
-  const { notifications, isLoading: loadingNotifs, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, isLoading: loadingNotifs, isConnected, markAsRead, markAllAsRead } = useNotifications();
 
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
@@ -918,13 +918,19 @@ export default function NotificationPage() {
         <main className="max-w-3xl mx-auto p-4 md:p-10">
 
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
             <div className="space-y-1">
               <h1 className="text-4xl font-black text-slate-900 tracking-tight">Activity</h1>
               <p className="text-slate-500 font-medium">
-                You have{" "}
-                <span className="text-teal-600 font-bold">{unreadCount} unread</span>{" "}
-                notifications
+                {loadingNotifs ? (
+                  "Loading your notifications…"
+                ) : (
+                  <>
+                    You have{" "}
+                    <span className="text-teal-600 font-bold">{unreadCount} unread</span>{" "}
+                    notification{unreadCount !== 1 ? "s" : ""}
+                  </>
+                )}
                 {allRides.length > 0 && (
                   <span className="text-teal-600 font-bold"> · {allRides.length} ride{allRides.length !== 1 ? "s" : ""} available</span>
                 )}
@@ -934,7 +940,7 @@ export default function NotificationPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllRead}
@@ -943,10 +949,13 @@ export default function NotificationPage() {
                   Mark all read
                 </button>
               )}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100">
-                <span className="w-2 h-2 rounded-full bg-green-500" />
+              <div
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100"
+                title={isConnected ? "New notifications appear instantly" : "Reconnecting… the list refreshes when you come back to this page"}
+              >
+                <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-green-500" : "bg-slate-400"}`} />
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  Live
+                  {isConnected ? "Live" : "Offline"}
                 </span>
               </div>
               <div className="flex bg-slate-200/50 p-1 rounded-xl">
@@ -954,7 +963,7 @@ export default function NotificationPage() {
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
-                    className={`px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${
+                    className={`px-4 sm:px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${
                       filter === f
                         ? "bg-white text-slate-900 shadow-sm"
                         : "text-slate-500 hover:text-slate-700"
@@ -965,14 +974,6 @@ export default function NotificationPage() {
                 ))}
               </div>
             </div>
-          </div>
-
-          {/* Live indicator */}
-          <div className="mb-6 flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Real-time updates
-            </span>
           </div>
 
           {/* List */}

@@ -209,6 +209,9 @@ export const messagesApiSlice = apiSlice.injectEndpoints({
                 { type: 'Conversation' as const, id: conversationId },
                 { type: 'Conversation' as const, id: 'LIST' },
                 { type: 'Conversation' as const, id: 'UNREAD' },
+                // Reading a chat also clears its "New message" notifications.
+                { type: 'Notification' as const, id: 'LIST' },
+                { type: 'Notification' as const, id: 'COUNT' },
             ],
         }),
 

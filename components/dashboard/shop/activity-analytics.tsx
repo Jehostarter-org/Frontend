@@ -50,7 +50,7 @@ export default function ActivityAnalytics() {
     {
       key: "messages",
       label: "New Messages",
-      href: "/dashboard/inbox",
+      href: "/dashboard/community?tab=messages",
       value: messageCount,
       icon: <Inbox className="w-5 h-5" />,
       accent: "bg-blue-50 text-blue-600",

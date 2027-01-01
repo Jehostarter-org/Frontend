@@ -6,7 +6,7 @@ export const chaperoneJobsNavItem = { icon: UserCheck, label: "My chaperone jobs
 export const navigationItems = [
   { icon: Globe, label: "Shop", href: "/dashboard/product/marketplace" },
   { icon: Bell, label: "Activity", href: "/dashboard/notification" },
-  { icon: Inbox, label: "Inbox", href: "/dashboard/inbox" },
+  { icon: Inbox, label: "Messages", href: "/dashboard/community?tab=messages" },
   { icon: Package, label: "Membership", href: "/dashboard/upgrade" },
   { icon: ShoppingCart, label: "Orders", href: "/dashboard/orders" },
   // { icon: ShoppingCart, label: "Buying", href: "/dashboard/buyers-cart" },

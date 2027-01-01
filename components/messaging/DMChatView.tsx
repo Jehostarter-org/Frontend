@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { Send, Loader2, Check, CheckCheck, ArrowLeft, Info, Wifi, WifiOff, MessageCircle, Reply, Trash2, X, File, FileText, Play, Music, Paperclip } from "lucide-react";
 import { isMediaType } from "@/components/reuseables/media-viewer";
@@ -11,6 +11,7 @@ import { useDeleteMessageMutation, useGetMessagesQuery, useMarkConversationReadM
 import { useNotifications } from "@/components/contexts/notification-context";
 import { useDirectMessage, type DMMessage } from "@/hooks/useDirectMessage";
 import type { Conversation } from "@/lib/api/messagesApiSlice";
+import { messageDayKey, messageDayLabel } from "@/lib/chat/day-labels";
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ACCEPTED_FILE_EXTENSIONS = "image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv";
@@ -311,18 +312,24 @@ export function DMChatView({ conversation, onBack, onInfoClick }: DMChatViewProp
                     </div>
                 ) : (
                     <div className="flex flex-col space-y-1.5">
-                        <div className="flex justify-center my-3 select-none">
-                            <span className="bg-white text-[11px] font-medium text-slate-500 px-3 py-1 rounded-md shadow-sm border border-slate-100 uppercase tracking-wider">TODAY</span>
-                        </div>
                         {allMessages.map((msg, idx) => {
                             const isMe = msg.sender?.id !== otherParticipant?.id;
                             const prevMsg = idx > 0 ? allMessages[idx - 1] : null;
-                            const isConsecutive = prevMsg && String(prevMsg.sender?.id) === String(msg.sender?.id);
+                            // A day tag wherever the calendar day changes (Today, Yesterday, weekday, date).
+                            const isNewDay = !prevMsg || messageDayKey(prevMsg.created_at) !== messageDayKey(msg.created_at);
+                            const isConsecutive = !isNewDay && prevMsg && String(prevMsg.sender?.id) === String(msg.sender?.id);
                             const readState = messageReadStates[msg.id];
 
                             return (
+                                <React.Fragment key={msg.id}>
+                                {isNewDay && (
+                                    <div className="flex justify-center my-3 select-none">
+                                        <span className="bg-white text-[11px] font-medium text-slate-500 px-3 py-1 rounded-md shadow-sm border border-slate-100 uppercase tracking-wider">
+                                            {messageDayLabel(msg.created_at)}
+                                        </span>
+                                    </div>
+                                )}
                                 <div
-                                    key={msg.id}
                                     className={`flex w-full ${isMe ? "justify-end" : "justify-start"} ${isConsecutive ? "mt-0.5" : "mt-2.5"} group/msg`}
                                 >
                                     {!isMe && !isConsecutive && (
@@ -455,6 +462,7 @@ export function DMChatView({ conversation, onBack, onInfoClick }: DMChatViewProp
                                         </div>
                                     </div>
                                 </div>
+                                </React.Fragment>
                             );
                         })}
                     </div>
