@@ -23,6 +23,8 @@ export interface Product {
   images: ProductImage[];
   is_available: boolean;
   is_boosted: boolean;
+  /** Only sent to the listing's own seller. */
+  boost_expires_at?: string | null;
   listing_type?: string;
   condition?: string;
   country_code: string;
@@ -52,6 +54,20 @@ export const CATEGORY_SLUGS: Record<string, string> = {
   other: 'other',
 };
 
+export interface BoostInfo {
+  currency: string;
+  options: { days: number; amount: string }[];
+  is_boosted: boolean;
+  boost_expires_at: string | null;
+  shop_on_hold: boolean;
+}
+
+export interface BoostCheckout {
+  checkout_url: string;
+  amount: number;
+  currency: string;
+}
+
 function normalise(item: any): Product {
   return {
     id: item.id,
@@ -69,6 +85,7 @@ function normalise(item: any): Product {
     images: item.images ?? [],
     is_available: item.is_available ?? true,
     is_boosted: item.is_boosted ?? false,
+    boost_expires_at: item.boost_expires_at ?? null,
     listing_type: item.listing_type ?? 'sale',
     condition: item.condition ?? '',
     country_code: item.shop?.country_code ?? item.country_code ?? '',
@@ -188,7 +205,12 @@ export const productsApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: [{ type: 'Product', id: 'LIST' }, { type: 'Product', id: 'MY_LIST' }],
     }),
 
-    boostListing: builder.mutation({
+    getBoostInfo: builder.query<BoostInfo, string>({
+      query: (id) => `/shops/listings/${id}/boost/`,
+      providesTags: (_r, _e, id) => [{ type: 'Product', id }],
+    }),
+
+    boostListing: builder.mutation<BoostCheckout, { id: string; duration_days: number }>({
       query: ({ id, duration_days }: { id: string; duration_days: number }) => ({
         url: `/shops/listings/${id}/boost/`,
         method: 'POST',
@@ -197,6 +219,7 @@ export const productsApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: (_result, _err, { id }) => [
         { type: 'Product', id },
         { type: 'Product', id: 'BOOSTED' },
+        { type: 'Product', id: 'MY_LIST' },
       ],
     }),
 
@@ -248,6 +271,7 @@ export const {
   useUpdateListingMutation,
   useDeleteListingMutation,
   useBoostListingMutation,
+  useGetBoostInfoQuery,
   useGetMyShopQuery,
   useCreateShopMutation,
   useUpdateShopMutation,

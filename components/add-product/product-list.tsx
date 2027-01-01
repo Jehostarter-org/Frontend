@@ -4,13 +4,13 @@ import { SafeImage } from "@/components/reuseables/SafeImage";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useMemo, memo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "../contexts/currencyContext";
 import { useGetMyProductsQuery, useDeleteProductMutation } from "@/lib/api/productsApiSlice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { BoostDialog, formatBoostEnd } from "@/components/reuseables/boost-dialog";
 import { EditProductDialog } from "@/components/add-product/edit-item-dialog";
 import {
   Trash2,
@@ -36,10 +36,10 @@ interface Product {
   productImages: string[];
   category: string;
   isBoosted: boolean;
+  boostExpiresAt?: string | null;
 }
 
 export function ProductList() {
-  const router = useRouter();
   const [currentPage, setCurrentPage] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<string | null>(null);
@@ -91,19 +91,14 @@ export function ProductList() {
           ),
           category: String(row.category_name || row.category || "General"),
           isBoosted: Boolean(row.is_boosted),
+          boostExpiresAt: (row.boost_expires_at as string | null) ?? null,
         };
       }),
     [items]
   );
 
-  const handleBoost = (product: Product) => {
-    const params = new URLSearchParams({
-      productId: product.id,
-      productName: product.title,
-      price: "30",
-    });
-    router.push(`/dashboard/payment?${params.toString()}`);
-  };
+  const [boostTarget, setBoostTarget] = useState<Product | null>(null);
+  const handleBoost = (product: Product) => setBoostTarget(product);
 
   const handleDelete = async (id: string) => {
     try {
@@ -144,6 +139,15 @@ export function ProductList() {
           Inventory Ledger — {totalCount} Items
         </h2>
       </div>
+
+      {boostTarget && (
+        <BoostDialog
+          listingId={boostTarget.id}
+          listingTitle={boostTarget.title}
+          open
+          onOpenChange={(o) => { if (!o) setBoostTarget(null); }}
+        />
+      )}
 
       <div className="grid gap-6">
         {products.map((product) => (
@@ -235,7 +239,8 @@ const ProductCard = memo(
             {product.isBoosted && (
               <div className="absolute top-3 right-3">
                 <Badge className="bg-amber-400 text-amber-900 border-none shadow-sm font-bold text-[10px] gap-1">
-                  <Sparkles className="w-2.5 h-2.5" /> Boosted
+                  <Sparkles className="w-2.5 h-2.5" />
+                  {product.boostExpiresAt ? `Boosted until ${formatBoostEnd(product.boostExpiresAt)}` : "Boosted"}
                 </Badge>
               </div>
             )}
@@ -285,7 +290,7 @@ const ProductCard = memo(
               </div>
 
               <div className="flex items-center gap-2">
-                {!product.isBoosted && (
+                {(
                   <Button
                     onClick={() => onBoost(product)}
                     variant="outline"
@@ -293,7 +298,7 @@ const ProductCard = memo(
                     className="rounded-full px-4 h-9 font-bold text-xs gap-2 border-amber-200 text-amber-700 hover:bg-amber-50 hover:border-amber-400 transition-all"
                   >
                     <Zap className="w-3.5 h-3.5" />
-                    Boost Product
+                    {product.isBoosted ? "Extend boost" : "Boost Product"}
                   </Button>
                 )}
                 <Button
