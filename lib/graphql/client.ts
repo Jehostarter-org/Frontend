@@ -133,6 +133,7 @@ export interface RawNotificationEvent {
   payload?: {
     notification_id: string;
     type:            string;
+    category?:       string;
     title:           string;
     message:         string;
     link?:           string;

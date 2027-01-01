@@ -21,10 +21,12 @@ import {
   type Notification,
 } from "@/lib/api/notificationsApiSlice";
 import { useGetMessagingUnreadCountQuery } from "@/lib/api/messagesApiSlice";
+import { categoryOf, type NotificationCategory } from "@/lib/notification-types";
 
 export interface GqlNotification {
   id: string;
   notificationType: string;
+  category: NotificationCategory;
   title: string;
   message: string;
   isRead: boolean;
@@ -61,12 +63,13 @@ interface NotificationContextType {
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 // Notification types that announce a new private (or support) message.
-const DM_TYPES = new Set(["direct_message", "support_message"]);
+const DM_TYPES = new Set(["direct_message", "support_message", "shop_inquiry"]);
 
 function toContextNotification(n: Notification): GqlNotification {
   return {
     id: n.id,
     notificationType: n.notification_type,
+    category: categoryOf(n.notification_type, n.category),
     title: n.title,
     message: n.message,
     isRead: n.is_read,
@@ -180,6 +183,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           const n: GqlNotification = {
             id: event.payload.notification_id,
             notificationType: event.payload.type,
+            category: categoryOf(event.payload.type, event.payload.category),
             title: event.payload.title,
             message: event.payload.message,
             isRead: false,
