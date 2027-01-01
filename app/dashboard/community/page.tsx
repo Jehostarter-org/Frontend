@@ -59,6 +59,7 @@ import {
   useStartConversationMutation,
   type Conversation,
 } from "@/lib/api/messagesApiSlice";
+import { messageDayKey, messageDayLabel } from "@/lib/chat/day-labels";
 
 // ── File upload limits ──────────────────────────────────────────────────────
 
@@ -126,27 +127,6 @@ const MESSAGE_PAGE_SIZE = 50;
 
 // Day separators in the chat, like WhatsApp: Today, Yesterday, a weekday
 // for the last week, otherwise the date (with the year if it isn't this year).
-function messageDayKey(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
-function messageDayLabel(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const now = new Date();
-  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const daysAgo = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
-  if (daysAgo === 0) return "Today";
-  if (daysAgo === 1) return "Yesterday";
-  if (daysAgo > 1 && daysAgo < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
-  return d.toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "long",
-    ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
-  });
-}
-
 function useCommunityChat(
   communityId: string | null,
   callbacks?: {

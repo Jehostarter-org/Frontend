@@ -49,7 +49,7 @@ export default function DashboardNavbar({ onMenuClick }: HeaderProps) {
           <PlanDisplay />
 
           <div className='relative'>
-            <Link href='/dashboard/inbox'>
+            <Link href='/dashboard/community?tab=messages' aria-label='Messages'>
               <Button variant='ghost' size='icon' className='w-8 h-8 sm:w-10 sm:h-10'>
                 <MessageCircle className='w-4 h-4 sm:w-5 sm:h-5 text-[#17A2B8]' />
                 {getInboxCount() > 0 && (
@@ -62,7 +62,7 @@ export default function DashboardNavbar({ onMenuClick }: HeaderProps) {
           </div>
 
           <div className='relative'>
-            <Link href='/dashboard/notification'>
+            <Link href='/dashboard/notification' aria-label='Notifications'>
               <Button variant='ghost' size='icon' className='w-8 h-8 sm:w-10 sm:h-10'>
                 <Bell className='w-4 h-4 sm:w-5 sm:h-5 text-[#17A2B8]' />
                 {totalUnreadCount > 0 && (
