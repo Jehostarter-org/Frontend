@@ -67,7 +67,7 @@ export default function ChaperoneConfirmation() {
       setIsSubmitted(true);
       sessionStorage.removeItem("activeDriverServiceId");
       setTimeout(() => {
-        router.push("/dashboard");
+        router.push("/dashboard/chaperone/my-jobs");
       }, 1500);
     } catch (error: any) {
       const msg =

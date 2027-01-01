@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Mail, Lock, Phone } from 'lucide-react';
@@ -19,11 +20,21 @@ import loginImg from '@/public/images/background-2.png';
 import { useLogin } from '@/hooks/use-login';
 import { loginSchema, type LoginInput } from '@/lib/validations/loginAuth';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
+import { signedInDestination } from '@/lib/auth/after-login';
 
 
 export default function LoginPage() {
   const { handleLogin, isLoading } = useLogin();
   const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Already signed in on this browser (e.g. opening jehostarter.com again):
+  // skip the form and go where a fresh sign-in would have gone.
+  useEffect(() => {
+    const destination = signedInDestination(searchParams.get('next'));
+    if (destination) router.replace(destination);
+  }, [router, searchParams]);
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),

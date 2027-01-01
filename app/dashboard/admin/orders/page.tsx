@@ -19,12 +19,16 @@ import {
   unwrapList,
   useAdminGetOrdersQuery,
   useAdminProcessOrderMutation,
+  useAdminMarkSellerRepaidMutation,
   type OrderItem,
 } from "@/lib/api/ordersApiSlice";
 
 const FILTERS = [
   { value: "pending", label: "Awaiting approval" },
-  { value: "approved", label: "Approved" },
+  { value: "approved", label: "Paying" },
+  { value: "ready_for_collection", label: "Ready to collect" },
+  { value: "refund_pending", label: "Refund waiting on seller" },
+  { value: "refunded", label: "Refunded" },
   { value: "rejected", label: "Rejected" },
   { value: "", label: "All" },
 ];
@@ -40,6 +44,16 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState("pending");
   const { data, isLoading, isError, error } = useAdminGetOrdersQuery({ status: status || undefined });
   const [processOrder, { isLoading: processing }] = useAdminProcessOrderMutation();
+  const [markRepaid, { isLoading: markingRepaid }] = useAdminMarkSellerRepaidMutation();
+
+  const sellerRepaid = async (order: OrderItem) => {
+    try {
+      const res = await markRepaid({ orderId: order.id }).unwrap();
+      toast.success(res.buyer_refunded ? "Buyer refunded." : "Marked as repaid; the refund will be retried.");
+    } catch (err) {
+      toast.error(errorText(err, "Could not update the order."));
+    }
+  };
 
   const [rejecting, setRejecting] = useState<OrderItem | null>(null);
   const [reason, setReason] = useState("");
@@ -73,8 +87,8 @@ export default function AdminOrdersPage() {
         <div className="mx-auto max-w-4xl">
           <h1 className="mb-1 text-2xl font-bold text-gray-900">Order approvals</h1>
           <p className="mb-6 text-sm text-gray-500">
-            Approving an installment order charges the buyer&apos;s first installment and pays the
-            seller, minus the 10% platform fee.
+            Approving an instalment order charges the buyer&apos;s first instalment and pays the
+            seller their share, minus the plan fee (2% weekly, 5% monthly by default).
           </p>
 
           <div className="mb-6 flex flex-wrap gap-2">
@@ -112,7 +126,8 @@ export default function AdminOrdersPage() {
                   <div>
                     <p className="font-bold text-gray-900">{o.listing_title}</p>
                     <p className="text-xs text-gray-500">
-                      {o.shop_name} · {o.payment_type} · {new Date(o.created_at).toLocaleString()}
+                      {o.shop_name} · buyer {o.buyer_username} · {o.plan || o.payment_type} plan ·{" "}
+                      {new Date(o.created_at).toLocaleString()}
                     </p>
                     <p className="font-mono text-[11px] text-gray-400">{o.id}</p>
                   </div>
@@ -120,7 +135,7 @@ export default function AdminOrdersPage() {
                     <p className="text-lg font-black">
                       {formatPrice(parseFloat(o.total_price), o.currency)}
                     </p>
-                    <p className="text-xs font-semibold capitalize text-gray-600">{o.status}</p>
+                    <p className="text-xs font-semibold capitalize text-gray-600">{o.status.replace(/_/g, " ")}</p>
                   </div>
                 </div>
 
@@ -156,6 +171,23 @@ export default function AdminOrdersPage() {
                   <p className="flex items-center gap-1 text-xs font-semibold text-emerald-600">
                     <CheckCircle2 className="h-4 w-4" /> Charged
                   </p>
+                )}
+                {o.status === "refund_pending" && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-orange-50 p-3 text-xs text-orange-800">
+                    <span>
+                      Seller owes {formatPrice(parseFloat(o.seller_owed_amount), o.currency)} before the buyer can be
+                      refunded {formatPrice(parseFloat(o.refund_amount), o.currency)}.
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={markingRepaid}
+                      onClick={() => sellerRepaid(o)}
+                      className="border-orange-300 text-orange-700"
+                    >
+                      Seller repaid outside Stripe: refund buyer
+                    </Button>
+                  </div>
                 )}
                 {o.status === "rejected" && (
                   <p className="flex items-center gap-1 text-xs font-semibold text-red-600">

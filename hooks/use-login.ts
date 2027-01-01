@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { setCredentials } from '@/lib/features/auth/authSlice';
 import { useLoginUserMutation } from '@/lib/api/authApiSlice';
 import { LoginInput } from '@/lib/validations/loginAuth';
+import { goAfterLogin, safeNextPath } from '@/lib/auth/after-login';
 
 export const useLogin = () => {
   const router       = useRouter();
@@ -11,10 +12,7 @@ export const useLogin = () => {
   const dispatch     = useDispatch();
   const [login, { isLoading }] = useLoginUserMutation();
 
-  const nextPath = (() => {
-    const next = searchParams.get('next');
-    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
-  })();
+  const nextPath = safeNextPath(searchParams.get('next'));
 
   const handleLogin = async (formData: LoginInput) => {
     try {
@@ -56,16 +54,16 @@ export const useLogin = () => {
       });
 
       if (!user.is_verified) {
-        setTimeout(() => router.push('/auth/verify-email'), 500);
+        setTimeout(() => goAfterLogin(router, '/auth/verify-email'), 500);
         return;
       }
 
       if (!user.accepted_terms) {
-        setTimeout(() => router.push('/auth/accept-terms'), 500);
+        setTimeout(() => goAfterLogin(router, '/auth/accept-terms'), 500);
         return;
       }
 
-      setTimeout(() => router.push(nextPath), 500);
+      setTimeout(() => goAfterLogin(router, nextPath), 500);
 
     } catch (err: any) {
       // Django returns errors as { detail: "..." } or { non_field_errors: [...] }

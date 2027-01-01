@@ -69,6 +69,16 @@ export default function ChaperonePage() {
               Continue
             </Button>
           </div>
+          <p className="text-center text-sm text-gray-500 mt-6">
+            Already a chaperone?{" "}
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard/chaperone/my-jobs")}
+              className="text-teal-700 font-medium underline underline-offset-2"
+            >
+              View my jobs
+            </button>
+          </p>
         </div>
       </div>
     </DashboardShell>
