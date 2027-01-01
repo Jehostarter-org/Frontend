@@ -204,15 +204,25 @@ function resolveNotifLink(notification: GqlNotification): string | null {
       ? `/dashboard/community?tab=messages&conversation=${match[1]}`
       : "/dashboard/community?tab=messages";
   }
-  // Service/ride notifications → activity page (they're already here)
+  // Comments, likes and mentions are on community posts
+  if (
+    notificationType === "comment" ||
+    notificationType === "like" ||
+    notificationType === "mention"
+  ) {
+    return "/dashboard/community";
+  }
+  // Service/ride notifications → their page when the backend gives one,
+  // otherwise this activity page (requests can be accepted from here)
   if (notificationType?.startsWith("service_")) {
-    return "/dashboard/notification";
+    return link.startsWith("/dashboard/") ? link : "/dashboard/notification";
   }
   // Shop inquiry → marketplace
   if (notificationType === "shop_inquiry") {
     return "/dashboard/product/marketplace";
   }
   // Default: use the link as-is, prefixed with /dashboard if needed
+  if (link === "/dashboard" || link.startsWith("/dashboard/") || link.startsWith("/support")) return link;
   if (link.startsWith("/")) return `/dashboard${link}`;
   return `/dashboard/${link}`;
 }

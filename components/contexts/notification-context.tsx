@@ -111,6 +111,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     refetchOnReconnect: true,
   });
 
+  // Kept in a ref so the socket callback can reload the list without reconnecting.
+  const refetchRef = useRef(refetch);
+  React.useEffect(() => {
+    refetchRef.current = refetch;
+  }, [refetch]);
+
   const [markReadRequest] = useMarkReadMutation();
   const [markAllReadRequest] = useMarkAllReadMutation();
 
@@ -166,6 +172,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
 
         if (event.type === "new_notification" && event.payload) {
+          // No id means we can't track it; reload the list so it still shows.
+          if (!event.payload.notification_id) {
+            refetchRef.current();
+            return;
+          }
           const n: GqlNotification = {
             id: event.payload.notification_id,
             notificationType: event.payload.type,
