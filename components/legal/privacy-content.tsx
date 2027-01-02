@@ -236,8 +236,9 @@ export function PrivacyContent() {
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <span className="font-semibold">Account and profile:</span> while
-            your account is open. When you close it, we delete or anonymise it
-            within 90 days, except what we must keep as listed below.
+            your account is open. When you close it, we anonymise it within 90
+            days (your name, email, phone, photo and location are removed),
+            except what we must keep as listed below.
           </li>
           <li>
             <span className="font-semibold">Identity and eligibility
@@ -253,8 +254,9 @@ export function PrivacyContent() {
           </li>
           <li>
             <span className="font-semibold">Messages and community posts:</span>{" "}
-            until you or the other person deletes them, or your account is
-            closed. Reported content may be kept longer while a complaint or
+            until you or the other person deletes them. When your account is
+            closed, your name and details are removed from them within 90 days.
+            Reported content may be kept longer while a complaint or
             investigation is open.
           </li>
         </ul>
