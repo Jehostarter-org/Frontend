@@ -125,6 +125,8 @@ export interface ServiceRequest {
     payment_status?: string;
     platform_fee?: string | null;
     provider_payout?: string | null;
+    /** Stripe's card fee, taken off before the Jehostarter / chaperone split */
+    card_fee?: string | null;
     driver_details: DriverDetails | null;
     review: { id: string; rating: number; comment: string; created_at: string } | null;
 

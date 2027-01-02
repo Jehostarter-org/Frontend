@@ -153,8 +153,8 @@ function JobCard({ job, onChanged }: { job: ServiceRequest; onChanged: () => voi
       {hourly && job.status !== "completed" && job.status !== "cancelled" && (
         <p className="text-xs text-gray-500">
           {money(cd.hourly_rate, currency)} per hour + {money(cd.per_km_rate, currency)} per km. Up to{" "}
-          {money(cd.hold_amount, currency)} is held on the customer&apos;s card. Jehostarter keeps{" "}
-          {Number(cd.commission_percent)}%; tips go to you in full.
+          {money(cd.hold_amount, currency)} is held on the customer&apos;s card. Stripe&apos;s card fee comes off
+          first, then Jehostarter keeps {Number(cd.commission_percent)}% of the rest; tips go to you in full.
         </p>
       )}
 
@@ -212,7 +212,11 @@ function JobCard({ job, onChanged }: { job: ServiceRequest; onChanged: () => voi
               <Row label="Petrol" value={money(live.petrol, currency)} />
               <Row label="Customer pays" value={money(live.total, currency)} strong />
               <Row label={`Jehostarter (${Number(cd.commission_percent)}%)`} value={`− ${money(live.fee, currency)}`} />
-              <Row label="You receive" value={money(live.payout, currency)} strong />
+              <Row label="You receive, before card fee" value={money(live.payout, currency)} strong />
+              <p className="text-xs text-gray-500 pt-1">
+                Stripe&apos;s card fee (usually about 2–4%) is taken off before the split, so you&apos;ll receive a
+                little less. The exact amount shows here once you finish.
+              </p>
               {live.capped && (
                 <p className="text-xs text-amber-700 pt-1">
                   This reaches the amount held on the customer&apos;s card, so the charge stops at{" "}
@@ -237,6 +241,9 @@ function JobCard({ job, onChanged }: { job: ServiceRequest; onChanged: () => voi
           />
           <Row label={`Petrol (${cd.km_driven ? Number(cd.km_driven) : 0} km)`} value={money(cd.km_amount, currency)} />
           <Row label="Customer paid" value={money(job.price, currency)} strong />
+          {Number(job.card_fee || 0) > 0 && (
+            <Row label="Card fee (Stripe)" value={`− ${money(job.card_fee, currency)}`} />
+          )}
           <Row label={`Jehostarter (${Number(cd.commission_percent)}%)`} value={`− ${money(job.platform_fee, currency)}`} />
           <Row label="You receive" value={money(job.provider_payout, currency)} strong />
           {cd.work_summary && <p className="text-xs text-gray-600 pt-2">{cd.work_summary}</p>}

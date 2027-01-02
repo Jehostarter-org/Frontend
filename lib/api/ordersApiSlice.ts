@@ -7,6 +7,8 @@ export interface InstallmentItem {
   installment_number: number;
   amount: string;
   platform_fee_amount: string;
+  /** Stripe's card fee for this instalment, taken off before the split (0 until paid) */
+  card_fee?: string;
   seller_amount: string;
   due_date: string | null;
   status: "pending" | "authorized" | "paid" | "failed" | "refunded";
